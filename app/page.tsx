@@ -1,6 +1,8 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import Workspace from './workspace';
+import {pendingStore} from '../lib/training/outbox';
+import {scopeKey} from '../lib/training/storage';
 import {PantryContext} from './pantry-context';
 import {buildPantryItem,pantryToRow,pantryFromRow,normalizeBarcode,type PantryItem,type ReadyPantryItem,type PantryDraft,type BarcodeCandidate} from '../lib/pantry';
 import {defaultProfiles,Profile,Entry,Recipe,today,uid,getSupabase} from '../lib/data';
@@ -132,6 +134,14 @@ export default function Home(){
  }
  async function signOut(){
   if(!db)return;
+  if(account&&loadedAccount===account){
+   try{
+    const pending=await Promise.all(profiles.map(profile=>pendingStore.get(scopeKey({db,owner:account,person:dbid(profile.id)??profile.id}))));
+    if(pending.some(Boolean)&&!window.confirm('ยังมีการฝึกรอซิงก์ ข้อมูลจะเก็บอยู่ในเครื่องนี้จนกว่าคุณจะเข้าสู่บัญชีเดิมและเปิด Training ของคนนั้นอีกครั้ง ออกจากระบบต่อไหม?'))return;
+   }catch{
+    if(!window.confirm('ตรวจสอบรายการรอซิงก์ในเครื่องไม่ได้ ต้องการออกจากระบบหรือไม่?'))return;
+   }
+  }
   setError('');setCloudNotice('');setPassword('');
   const {error}=await db.auth.signOut();if(error)setError(error.message);
  }

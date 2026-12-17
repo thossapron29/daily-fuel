@@ -48,6 +48,7 @@ async function push(s: Scope, session: Session, base: number) {
       .match({ ...owned(s), id, version: base })
       .select('id')
       .maybeSingle();
+    if (error?.code === 'P0001') throw new Conflict();
     if (error) throw Error('ซิงก์ไม่สำเร็จ ตรวจการเชื่อมต่อและโปรไฟล์');
     if (!ack) throw new Conflict();
   } else {
@@ -132,7 +133,8 @@ export function workoutWriter(s: Scope, initial: Resume, notify: (state: SyncSta
     notify('writing');
     persist();
     clearTimeout(timer);
-    timer = setTimeout(flush, next.ended_at ? 0 : 250);
+    if (s.db) timer = setTimeout(flush, next.ended_at ? 0 : 250);
+    else void flush();
   }
   return {
     change,

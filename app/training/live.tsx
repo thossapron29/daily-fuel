@@ -51,7 +51,7 @@ const states = {
   writing: 'กำลังบันทึก…',
   waiting: 'รอซิงก์ · เก็บไว้บนเครื่องแล้ว',
   failed: 'บันทึกไม่ได้ อย่าเพิ่งปิดหน้านี้',
-  conflict: 'มีข้อมูลใหม่จากอีกเครื่อง ระบบหยุดซิงก์เพื่อป้องกันการเขียนทับ',
+  conflict: 'ข้อมูลหรือข้อจำกัดเปลี่ยนไป ระบบหยุดซิงก์เพื่อป้องกันการเขียนทับ',
 };
 export default function Live({
   scope,
@@ -174,7 +174,7 @@ export default function Live({
             className="secondary"
             onClick={async () => {
               if (confirm('ทิ้งการแก้ไขที่ยังไม่ซิงก์บนเครื่องนี้ แล้วใช้ข้อมูลเซิร์ฟเวอร์?')) {
-                await pendingStore.clear(scopeKey(scope));
+                if (scope.db) await pendingStore.clear(scopeKey(scope));
                 window.location.reload();
               }
             }}
