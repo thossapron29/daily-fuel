@@ -196,7 +196,9 @@ export function Planner({
   fitness,
   plans,
   onChange,
+  onStart,
 }: {
+  onStart: (row: SavedPlan) => Promise<void>;
   scope: Scope;
   fitness: FitnessVersion;
   plans: SavedPlan[];
@@ -242,6 +244,7 @@ export function Planner({
             <h2>แผนของฉัน</h2>
           </div>
           {notice && <p role="status">{notice}</p>}
+          {error && <p role="alert">{error}</p>}
           {!plans.length && <p>ยังไม่มีแผน เลือกท่าและกำหนดจำนวนเซ็ตสำหรับการฝึกครั้งแรก</p>}
           {plans.map((row) => (
             <article key={row.id} className="train-stack train-plan">
@@ -257,6 +260,24 @@ export function Planner({
                 <PlanSummary plan={row.data} />
               </details>
               <div className="train-choices">
+                {row.approved && (
+                  <button
+                    aria-pressed="true"
+                    disabled={busy}
+                    onClick={async () => {
+                      lock(true);
+                      try {
+                        await onStart(row);
+                      } catch (e) {
+                        fail((e as Error).message);
+                      } finally {
+                        lock(false);
+                      }
+                    }}
+                  >
+                    เริ่มฝึก
+                  </button>
+                )}
                 <button onClick={() => begin(row)}>
                   {row.approved ? 'แก้เป็นแผนใหม่' : 'แก้ไขร่าง'}
                 </button>

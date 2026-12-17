@@ -29,8 +29,23 @@ do $$ begin
  update public.workout_plans set approved=false;
  if found then raise exception 'Approved plan edited'; end if;
 end $$;
+
+insert into public.workout_sessions(id,owner_id,profile_id,plan_id,version,change_id,started_at,data)
+ values('77777777-7777-4777-8777-777777777777',auth.uid(),'33333333-3333-4333-8333-333333333333',
+ '66666666-6666-4666-8666-666666666666',1,gen_random_uuid(),now(),
+ '{"blocks":[{"id":"11111111-cccc-4333-8333-333333333333","state":"open","actual":{"station":"","exercise":"chest"},"target":{"options":[]},"severity":"","sets":[{"id":"11111111-dddd-4333-8333-333333333333","kg":"20","reps":"10","rpe":"","done":false}]}]}');
+do $$ begin
+ begin
+ update public.workout_sessions set version=2,change_id=gen_random_uuid(),data=jsonb_set(data,'{blocks,0,actual,exercise}','"row"');
+ raise exception 'Identity overwritten';
+ exception when others then if sqlerrm<>'Exercise identity cannot change' then raise; end if; end;
+ update public.workout_sessions set version=2,change_id=gen_random_uuid(),data=jsonb_set(data,'{blocks,0,sets,0,done}','true');
+ if not found then raise exception 'Session write failed'; end if;
+ update public.workout_sessions set version=2,change_id=gen_random_uuid() where version=1;
+ if found then raise exception 'Stale write accepted'; end if;
+end $$;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 do $$ begin
- if exists(select from public.fitness_profile_versions) or exists(select from public.workout_plans) then raise exception 'Foreign profile leak'; end if;
+ if exists(select from public.fitness_profile_versions) or exists(select from public.workout_plans) or exists(select from public.workout_sessions) then raise exception 'Foreign profile leak'; end if;
 end $$;
 rollback;

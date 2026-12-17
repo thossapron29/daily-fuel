@@ -7,6 +7,8 @@ import type { FitnessVersion, Fitness } from '../../lib/training/profile';
 import { latestProfile, saveFitness, type Scope } from '../../lib/training/storage';
 import { Planner } from './planner';
 import { listPlans, type SavedPlan } from '../../lib/training/plans';
+import Live from './live';
+import { beginSession, resumeSession, type Resume } from '../../lib/training/session-store';
 import FitnessForm from './fitness-form';
 
 function Library({ profile }: { profile: Fitness }) {
@@ -72,6 +74,7 @@ export default function Training({
   person: Profile;
   onSaved: () => void;
 }) {
+  const [work, setWork] = useState<Resume | null>(null);
   const [plans, setPlans] = useState<SavedPlan[]>([]);
   const [view, show] = useState('fitness');
   const [fitness, setFitness] = useState<FitnessVersion | null>();
@@ -80,12 +83,13 @@ export default function Training({
   useEffect(() => {
     let stale = false;
     setError('');
-    Promise.all([latestProfile(scope), listPlans(scope)])
-      .then(([row, rows]) => {
+    Promise.all([latestProfile(scope), listPlans(scope), resumeSession(scope)])
+      .then(([row, rows, active]) => {
         if (!stale) {
           setFitness(row);
           setPlans(rows);
-          show(row ? 'plans' : 'fitness');
+          setWork(active);
+          show(active ? 'live' : row ? 'plans' : 'fitness');
         }
       })
       .catch((e) => {
@@ -109,6 +113,11 @@ export default function Training({
     <div className="training">
       {fitness && (
         <div className="train-choices train-tabs">
+          {work && (
+            <button aria-pressed={view === 'live'} onClick={() => show('live')}>
+              เล่นต่อ
+            </button>
+          )}
           {tabs.map(({ key, name, icon: Icon }) => (
             <button key={key} aria-pressed={view === key} onClick={() => show(key)}>
               <Icon size={17} />
@@ -131,7 +140,30 @@ export default function Training({
         />
       )}
       {fitness && view === 'plans' && (
-        <Planner scope={scope} fitness={fitness} plans={plans} onChange={setPlans} />
+        <Planner
+          scope={scope}
+          fitness={fitness}
+          plans={plans}
+          onChange={setPlans}
+          onStart={async (row) => {
+            if (work) throw Error('มีการฝึกที่ยังไม่จบ กดเล่นต่อก่อนเริ่มแผนใหม่');
+            const session = await beginSession(scope, row);
+            setWork({ session });
+            show('live');
+            window.scrollTo(0, 0);
+          }}
+        />
+      )}
+      {fitness && work && (
+        <div hidden={view !== 'live'}>
+          <Live
+            key={work.session.id}
+            scope={scope}
+            initial={work}
+            fitness={fitness.data}
+            name={person.name}
+          />
+        </div>
       )}
       {fitness && view === 'library' && <Library profile={fitness.data} />}
     </div>
