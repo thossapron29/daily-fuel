@@ -36,6 +36,16 @@ insert into public.workout_sessions(id,owner_id,profile_id,plan_id,version,chang
  '{"blocks":[{"id":"11111111-cccc-4333-8333-333333333333","state":"open","actual":{"station":"","exercise":"chest"},"target":{"options":[]},"severity":"","sets":[{"id":"11111111-dddd-4333-8333-333333333333","kg":"20","reps":"10","rpe":"","done":false}]}]}');
 do $$ begin
  begin
+ insert into public.workout_sessions(id,owner_id,profile_id,plan_id,version,change_id,started_at,data)
+ select gen_random_uuid(),owner_id,'44444444-4444-4444-8444-444444444444',plan_id,1,gen_random_uuid(),now(),data from public.workout_sessions;
+ raise exception 'Cross-profile plan accepted';
+ exception when others then if sqlerrm<>'An approved plan for this profile is required' then raise; end if; end;
+ begin
+ insert into public.workout_sessions(id,owner_id,profile_id,plan_id,version,change_id,started_at,data)
+ select gen_random_uuid(),owner_id,profile_id,plan_id,1,gen_random_uuid(),now(),data from public.workout_sessions;
+ raise exception 'Two open sessions accepted';
+ exception when unique_violation then null; end;
+ begin
  update public.workout_sessions set version=2,change_id=gen_random_uuid(),data=jsonb_set(data,'{blocks,0,actual,exercise}','"row"');
  raise exception 'Identity overwritten';
  exception when others then if sqlerrm<>'Exercise identity cannot change' then raise; end if; end;
@@ -54,5 +64,11 @@ end $$;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 do $$ begin
  if exists(select from public.fitness_profile_versions) or exists(select from public.workout_plans) or exists(select from public.workout_sessions) then raise exception 'Foreign profile leak'; end if;
+ begin
+ insert into public.fitness_profile_versions(id,owner_id,profile_id,version,data)
+ values(gen_random_uuid(),'11111111-1111-4111-8111-111111111111','33333333-3333-4333-8333-333333333333',1,
+ '{"goal":"foreign","days":3,"minutes":45,"split":"Push","gear":["machine"],"blocked":[],"patterns":[]}');
+ raise exception 'Cross-account write accepted';
+ exception when insufficient_privilege then null; end;
 end $$;
 rollback;

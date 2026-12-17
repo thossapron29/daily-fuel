@@ -205,3 +205,35 @@ For a future custom domain, update the Supabase Auth Site URL and add only the i
 The Dashboard reports coverage per nutrient (e.g. 2/6 records) and labels estimates. Unknown is never zero, and partial under-limit totals are never shown as a complete daily result. ChatGPT should use label/brand/sauce quantities first and omit uncertain optional nutrients instead of inventing zeros.
 
 Verification: `npm test`, production build, `supabase/verify-extra-nutrients.sql` with full rollback, existing MCP/Actions regression checks, and isolated browser fixtures for 375/768/1024/1440 layouts, optional validation, clearing to unknown and known zero. No real diary entries are fabricated for this feature's tests.
+
+## Training • Milestones 0–1D
+
+Open **Food diary → เพิ่มมื้อเอง** for manual entry, recipes and pantry. The ChatGPT shortcut, older URLs and meal-only OAuth permissions remain available. **Training** at `/training` uses the same sign-in and the same two profile UUIDs. Anyone using that login can read and edit training for both people. No fitness permissions are granted to existing MCP clients.
+
+### Database rollout
+
+For a fresh database use the complete `supabase/schema.sql`. For an installation already up to date through `daily-summary.sql`, apply these incremental files in order before deploying the new UI.
+
+1. `supabase/fitness.sql` adds versioned fitness settings and extends the existing backup import guard. A household with saved fitness settings is no longer empty.
+2. `supabase/workout-plans.sql` installs the catalog validation and scoped plans. Drafts can be edited. Approved plans are immutable, so editing one creates a copy.
+3. `supabase/workout-sessions.sql` adds one active session per profile, conditional updates and immutable completed sessions.
+
+Check the existing schema first, run the migrations in a transaction on staging and run `supabase/verify-fitness.sql` there. This verification uses temporary identities in a rolled-back transaction. For an application rollback, keep the additive tables and restore the previous client. Do not rerun the bootstrap on an existing installation.
+
+The curated exercise catalog is in `lib/training/catalog.ts`. Keep stable exercise IDs, weight conventions and movement keys when extending it. The Node tests compare the SQL projection with that catalog. A session links to its approved plan with a composite key. Each session row holds a bounded JSONB snapshot with distinct UUIDs for actual exercises and sets. Changing exercises closes the old block and carries only the remaining set count forward. Completed sets keep the actual load and exercise. History uses the recorded session timestamps, including rest, and shows the original plan alongside actual results.
+
+### Using Training
+
+- Save each person's goals, available equipment and restrictions first. Explicit exclusions filter both main and substitute exercises. Free-text health notes are reminders only. Pain entries never clear an exclusion.
+- Create a manual plan, give each machine a consistent gym and station label, then review and approve. Machine comparisons require a matching label. Recent performance uses the history loaded for this profile. Load older pages from ประวัติ when needed.
+- Start online, then mark sets, edit the next set, swap exercises, record pain or skip. The timer recomputes from an absolute deadline. Review the completed sets and optional feedback before confirming the end. Volume counts external load times repetitions, doubling for two dumbbells or two plates and summing left and right counts for unilateral movements. Bodyweight repetitions are shown separately.
+- During a connection drop keep the training page open. The signed-in client queues the pending snapshot in IndexedDB under the account and profile, retries on reconnect, and removes the pending copy on acknowledgement. If you leave during an outage, reopen that profile in Training online on the same device. A version conflict pauses writes until you decide whether to discard the unsynced changes. Avoid simultaneous editing of one session. Cold offline startup is outside this milestone. The local demo uses separate browser storage and never imports training into cloud accounts.
+
+### Browser verification
+
+The two Playwright CLI scenarios run in fresh browser contexts with synthetic data on port 3317. Use an isolated local checkout. Create `output/playwright` for screenshots and open a Playwright CLI session with `playwright-cli open about:blank`.
+
+- For `tests/browser/training-demo.js`, start `pnpm dev --hostname 127.0.0.1 --port 3317` with the three public Supabase variables explicitly set to empty strings. This exercises manual meals, profiles, planning, resume after refresh, exercise changes, completion and layout checks.
+- For `tests/browser/training-sync.js`, restart the same local server with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3379`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture-public` and an empty legacy anon key. Playwright intercepts the local fixture requests, tests offline recording and completion, and simulates a lost acknowledgement.
+
+Run `playwright-cli run-code --filename=tests/browser/training-demo.js` or the corresponding sync file while its server is active. Keep these files as expressions without a trailing semicolon for the CLI.
