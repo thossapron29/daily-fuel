@@ -7,6 +7,8 @@ import {
   option,
   checkPlan,
   savePlan,
+  listPlans,
+  planPageSize,
   type Option,
   type Plan,
   type PlanItem,
@@ -209,6 +211,7 @@ export function Planner({
   const [error, fail] = useState('');
   const [review, preview] = useState(false);
   const [busy, lock] = useState(false);
+  const [hasMore, setMore] = useState(plans.length >= planPageSize);
   const [notice, tell] = useState('');
   function begin(saved?: SavedPlan) {
     const split = fitness.data.split;
@@ -284,6 +287,27 @@ export function Planner({
               </div>
             </article>
           ))}
+          {hasMore && (
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={async () => {
+                lock(true);
+                fail('');
+                try {
+                  const rows = await listPlans(scope, plans.length);
+                  onChange([...plans, ...rows]);
+                  setMore(rows.length === planPageSize);
+                } catch (e) {
+                  fail((e as Error).message);
+                } finally {
+                  lock(false);
+                }
+              }}
+            >
+              ดูแผนก่อนหน้า
+            </button>
+          )}
         </div>
       </div>
     );

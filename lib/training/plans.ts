@@ -67,14 +67,16 @@ export function checkPlan(p: Plan, profile: Limits) {
 export function choices(profile: Limits) {
   return exercises.filter((x) => allowed(x, profile));
 }
-export async function listPlans(s: Scope): Promise<SavedPlan[]> {
-  if (!s.db) return localRows<SavedPlan>(s, 'plans').slice(0, 50);
+export const planPageSize = 20;
+export async function listPlans(s: Scope, offset = 0): Promise<SavedPlan[]> {
+  if (!s.db) return localRows<SavedPlan>(s, 'plans').slice(offset, offset + planPageSize);
   const { data, error } = await s.db
     .from('workout_plans')
     .select('id,fitness_id,approved,data')
     .match(owned(s))
     .order('updated_at', { ascending: false })
-    .limit(50);
+    .order('id')
+    .range(offset, offset + planPageSize - 1);
   if (error) throw Error('โหลดแผนไม่ได้ กรุณาลองอีกครั้ง');
   return data;
 }
