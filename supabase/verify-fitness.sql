@@ -15,8 +15,22 @@ do $$ begin
  raise exception 'Import overwrote existing account';
  exception when others then if sqlerrm not like 'Cloud data already exists%' then raise; end if; end;
 end $$;
+
+-- Exercise restrictions also apply to alternatives.
+insert into public.workout_plans(id,owner_id,profile_id,fitness_id,approved,data)
+ values('66666666-6666-4666-8666-666666666666',auth.uid(),'33333333-3333-4333-8333-333333333333','55555555-5555-4555-8555-555555555555',false,
+ '{"date":"2026-12-17","title":"Example","split":"Push","items":[{"sets":3,"reps":10,"rest":60,"note":"","options":[{"exercise":"chest","kg":20,"station":""},{"exercise":"db-chest","kg":5,"station":""}]}]}');
+do $$ begin
+ begin
+ update public.workout_plans set data=jsonb_set(data,'{items,0,options,1,exercise}','"row"');
+ raise exception 'Invalid option accepted';
+ exception when others then if sqlerrm <> 'Invalid or restricted exercise' then raise; end if; end;
+ update public.workout_plans set approved=true;
+ update public.workout_plans set approved=false;
+ if found then raise exception 'Approved plan edited'; end if;
+end $$;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 do $$ begin
- if exists(select from public.fitness_profile_versions) then raise exception 'Foreign profile leak'; end if;
+ if exists(select from public.fitness_profile_versions) or exists(select from public.workout_plans) then raise exception 'Foreign profile leak'; end if;
 end $$;
 rollback;

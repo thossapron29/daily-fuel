@@ -5,6 +5,8 @@ import type { Profile } from '../../lib/nutrition';
 import { exercises, conventions, equipment, allowed, alternatives } from '../../lib/training/catalog';
 import type { FitnessVersion, Fitness } from '../../lib/training/profile';
 import { latestProfile, saveFitness, type Scope } from '../../lib/training/storage';
+import { Planner } from './planner';
+import { listPlans, type SavedPlan } from '../../lib/training/plans';
 import FitnessForm from './fitness-form';
 
 function Library({ profile }: { profile: Fitness }) {
@@ -57,6 +59,7 @@ function Library({ profile }: { profile: Fitness }) {
 }
 
 const tabs = [
+  { key: 'plans', name: 'แผนฝึก', icon: Dumbbell },
   { key: 'fitness', name: 'โปรไฟล์ฝึก', icon: SlidersHorizontal },
   { key: 'library', name: 'คลังท่า', icon: BookOpen },
 ];
@@ -69,6 +72,7 @@ export default function Training({
   person: Profile;
   onSaved: () => void;
 }) {
+  const [plans, setPlans] = useState<SavedPlan[]>([]);
   const [view, show] = useState('fitness');
   const [fitness, setFitness] = useState<FitnessVersion | null>();
   const [error, setError] = useState('');
@@ -76,11 +80,12 @@ export default function Training({
   useEffect(() => {
     let stale = false;
     setError('');
-    latestProfile(scope)
-      .then((row) => {
+    Promise.all([latestProfile(scope), listPlans(scope)])
+      .then(([row, rows]) => {
         if (!stale) {
           setFitness(row);
-          show(row ? 'library' : 'fitness');
+          setPlans(rows);
+          show(row ? 'plans' : 'fitness');
         }
       })
       .catch((e) => {
@@ -120,10 +125,13 @@ export default function Training({
             const next = await saveFitness(scope, data, fitness?.version ?? 0);
             setFitness(next);
             onSaved();
-            show('library');
+            show('plans');
             window.scrollTo(0, 0);
           }}
         />
+      )}
+      {fitness && view === 'plans' && (
+        <Planner scope={scope} fitness={fitness} plans={plans} onChange={setPlans} />
       )}
       {fitness && view === 'library' && <Library profile={fitness.data} />}
     </div>
