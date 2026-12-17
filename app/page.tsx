@@ -66,7 +66,12 @@ export default function Home(){
     setWeights((ws.data||[]).map(entry=>({...entry,profile_id:lookup.get(entry.profile_id)||entry.profile_id})));
     setPantry((pantryResult.data||[]).map(pantryFromRow));
     const isEmpty=!es.data?.length&&!rs.data?.length&&!ws.data?.length&&!receipts.data?.length&&!pantryResult.data?.length;
-    try{setLocalBackup(isEmpty?parseLocalBackup(localStorage.getItem('dailyfuel')):null)}catch{setCloudNotice('ข้อมูลเดิมในอุปกรณ์นี้ยังอยู่ แต่ยังอ่านเพื่อนำเข้าไม่ได้')}
+    try{
+     const backup=isEmpty?parseLocalBackup(localStorage.getItem('dailyfuel')):null;
+     const canImport=backup&&await db.from('fitness_profile_versions').select('id').eq('owner_id',account).limit(1);
+     if(cancelled)return;
+     setLocalBackup(canImport&&!canImport.error&&!canImport.data?.length?backup:null);
+    }catch{setCloudNotice('ข้อมูลเดิมในอุปกรณ์นี้ยังอยู่ แต่ยังอ่านเพื่อนำเข้าไม่ได้')}
     setLoadedAccount(account);
    }catch(error){if(!cancelled)setLoadFailure(messageOf(error,'โหลดข้อมูลจาก Supabase ไม่สำเร็จ'))}
   })();
@@ -251,5 +256,5 @@ export default function Home(){
  }
 
 
- return <PantryContext.Provider value={{items:pantry,save:savePantry,archive:archivePantry,lookup:lookupBarcode}}><Workspace key={account??'local'} analyzeNutrition={analyzeNutrition} account={account} cloud={!!db} email={email} password={password} error={error} setEmail={setEmail} setPassword={setPassword} setError={setError} auth={auth} authPending={authPending} authMessage={authMessage} signOut={signOut} localImport={localBackup?{pantry:localBackup.pantry.length,profiles:localBackup.profiles.length,recipes:localBackup.recipes.length,entries:localBackup.entries.length,weights:localBackup.weights.length}:null} importing={importing} importLocalData={importLocalData} cloudNotice={cloudNotice} profiles={profiles} who={who} setWho={setWho} tab={tab} setTab={setTab} day={day} setDay={setDay} entries={list} mealHistory={entries} loadSharedMenus={loadSharedMenus} recipes={recipes} weights={weights} food={food} setFood={setFood} weight={weight} setWeight={setWeight} addFood={addFood} addIngredientMeal={addIngredientMeal} ingredientFoods={entries.flatMap(entry=>(entry.ingredient_items||[]).map(item=>item.food))} removeFood={removeFood} saveRecipe={saveRecipe} logRecipe={logRecipe} saveProfile={saveProfile} addWeight={addWeight}/></PantryContext.Provider>
+ return <PantryContext.Provider value={{items:pantry,save:savePantry,archive:archivePantry,lookup:lookupBarcode}}><Workspace training={{db,owner:account??'demo',person:dbid(who)??who}} onFitnessSaved={()=>{if(db)setLocalBackup(null)}} key={account??'local'} analyzeNutrition={analyzeNutrition} account={account} cloud={!!db} email={email} password={password} error={error} setEmail={setEmail} setPassword={setPassword} setError={setError} auth={auth} authPending={authPending} authMessage={authMessage} signOut={signOut} localImport={localBackup?{pantry:localBackup.pantry.length,profiles:localBackup.profiles.length,recipes:localBackup.recipes.length,entries:localBackup.entries.length,weights:localBackup.weights.length}:null} importing={importing} importLocalData={importLocalData} cloudNotice={cloudNotice} profiles={profiles} who={who} setWho={setWho} tab={tab} setTab={setTab} day={day} setDay={setDay} entries={list} mealHistory={entries} loadSharedMenus={loadSharedMenus} recipes={recipes} weights={weights} food={food} setFood={setFood} weight={weight} setWeight={setWeight} addFood={addFood} addIngredientMeal={addIngredientMeal} ingredientFoods={entries.flatMap(entry=>(entry.ingredient_items||[]).map(item=>item.food))} removeFood={removeFood} saveRecipe={saveRecipe} logRecipe={logRecipe} saveProfile={saveProfile} addWeight={addWeight}/></PantryContext.Provider>
 }

@@ -7,7 +7,7 @@ test('restored dates must be real calendar dates',()=>{assert.equal(validSelecte
 test('food tools and old bookmarks resolve through the same Next shell',async()=>{
  const {default:config}=await import('../next.config.mjs');
  const routes=await config.rewrites();
- for(const path of ['/food-diary','/overview','/weight-log','/settings','/pantry','/recipes']){
+ for(const path of ['/food-diary','/overview','/weight-log','/settings','/pantry','/recipes','/training']){
   assert.notEqual(tabFromPath(path),'Dashboard');
   assert.ok(routes.some(rule=>rule.source===path&&rule.destination==='/'));
  }
