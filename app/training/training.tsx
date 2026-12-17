@@ -8,6 +8,7 @@ import { latestProfile, saveFitness, type Scope } from '../../lib/training/stora
 import { Planner } from './planner';
 import { listPlans, type SavedPlan } from '../../lib/training/plans';
 import Live from './live';
+import { Movement } from './movement';
 import { History } from './history';
 import { historyPage, type HistoryRow } from '../../lib/training/history';
 import { History as HistoryIcon } from 'lucide-react';
@@ -49,7 +50,10 @@ function Library({ profile }: { profile: Fitness }) {
             <p>
               {x.alias} · {x.pattern} · กล้ามเนื้อรอง {x.secondary}
             </p>
-            <p>{x.instruction}</p>
+            <div className="train-demo">
+              <Movement item={x} />
+              <p>{x.instruction}</p>
+            </div>
             <p>
               ท่าทดแทนที่ใช้ได้ ·{' '}
               {alternatives(x, profile)

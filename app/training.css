@@ -411,3 +411,38 @@
     font-size: 12px;
   }
 }
+
+.train-demo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.train-movement {
+  flex: 0 0 86px;
+  width: 86px;
+  height: 86px;
+  background: var(--blue-soft);
+  border-radius: 16px;
+  padding: 4px;
+}
+.train-demo h2 {
+  font-size: clamp(18px, 2.5vw, 26px);
+  line-height: 1.2;
+  margin-bottom: 5px;
+}
+.train-live .train-demo {
+  margin-top: 6px;
+}
+@media (max-width: 425px) {
+  .train-demo {
+    gap: 10px;
+  }
+  .train-demo p {
+    font-size: 13px;
+  }
+  .train-movement {
+    flex-basis: 74px;
+    width: 74px;
+    height: 74px;
+  }
+}

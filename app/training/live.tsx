@@ -15,6 +15,7 @@ import {
   type SetLog,
 } from '../../lib/training/session';
 import { workoutWriter, type Resume, type SyncState } from '../../lib/training/session-store';
+import { Movement } from './movement';
 import { pendingStore } from '../../lib/training/outbox';
 import { finishSession, previous, type HistoryRow } from '../../lib/training/history';
 import { Completion, localTime } from './history';
@@ -31,7 +32,7 @@ function Clock({ started, until, stop }: { started: string; until: number | null
       document.removeEventListener('visibilitychange', tick);
     };
   }, []);
-  const left = until ? Math.ceil((until - now) / 1000) : 0;
+  const left = until ? Math.ceil((until - Math.max(now, Date.now())) / 1000) : 0;
   return (
     <div className="train-line train-clock">
       <b>
@@ -211,8 +212,13 @@ export default function Live({
                 <span className="eyebrow">
                   ท่า {index + 1} / {w.blocks.length}
                 </span>
-                <h2>{x.name}</h2>
-                <p>{x.instruction}</p>
+                <div className="train-demo">
+                  <Movement item={x} />
+                  <div>
+                    <h2>{x.name}</h2>
+                    <p>{x.instruction}</p>
+                  </div>
+                </div>
               </div>
               <div className="train-hint">
                 <b>แผน · {targets(b.target)}</b>
