@@ -1,6 +1,6 @@
 'use client';
 
-import {useState, type Dispatch, type SetStateAction} from 'react';
+import {useEffect,useState, type Dispatch, type SetStateAction} from 'react';
 import Training from './training/training';
 import type {Scope} from '../lib/training/storage';
 import {Dumbbell, ArrowUpRight, ArrowRight, Plus, X, BookOpen, LayoutDashboard, Utensils, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Flame, Leaf, Heart, Check, LogOut, Package, ChartNoAxesCombined} from 'lucide-react';
@@ -48,6 +48,14 @@ export default function Workspace(props:Props) {
     profiles, who, setWho, tab, setTab, day, setDay, entries, mealHistory, loadSharedMenus, recipes, weights,
     food, setFood, weight, setWeight, addFood, addIngredientMeal, ingredientFoods, removeFood, saveRecipe, logRecipe, saveProfile, addWeight} = props;
   const [foodOpen, setFoodOpen] = useState(false);
+  const [online,setOnline]=useState(true);
+  useEffect(()=>{
+    const update=()=>setOnline(navigator.onLine);
+    update();
+    window.addEventListener('online',update);
+    window.addEventListener('offline',update);
+    return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)};
+  },[]);
   const [mealMessage,setMealMessage]=useState('');
   const inFood = foodTabs.includes(tab);
   const p = profiles.find(x=>x.id===who)!;
@@ -127,7 +135,7 @@ export default function Workspace(props:Props) {
 
       {tab==='Settings'&&<><section className="panel gpt-settings-link"><div><span className="eyebrow">ONE CHAT, TWO HAPPY PLATES</span><h2 className="card-title">Daily Fuel Plugin</h2><p>เชื่อม Plugin เพื่อเตรียมและบันทึกมื้อให้นิวกับเบ้น</p></div><a className="secondary" href="/gpt">ตั้งค่าการเชื่อมต่อ <ArrowRight size={16}/></a></section><NutritionSettings key={who} profile={p} onSave={saveProfile}/></>}
 
-      <footer><Brand/><span>A little care goes a long way.</span><div><span className="sync-dot"/>{cloud?'Connected':'Saved on this device'}{cloud&&<button className="textbutton" onClick={signOut}><LogOut size={13}/> Sign out</button>}</div></footer>
+      <footer><Brand/><span>A little care goes a long way.</span><div><span className="sync-dot" style={cloud&&!online?{background:'var(--muted)'}:undefined}/><span>{cloud?(online?'Connected':'Offline'):'Saved on this device'}</span>{cloud&&<button className="textbutton" onClick={signOut}><LogOut size={13}/> Sign out</button>}</div></footer>
     </main>
 
   </div>;

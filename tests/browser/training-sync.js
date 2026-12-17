@@ -117,6 +117,7 @@ async (page) => {
     await p.getByLabel('จบเซ็ต 1', { exact: true }).click()
     await p.getByLabel('จบเซ็ต 2', { exact: true }).click()
     await see('รอซิงก์ · เก็บไว้บนเครื่องแล้ว')
+    await see('Offline')
     if (patches) throw Error('Unexpected write while offline')
     const warning = p.waitForEvent('dialog')
     const logout = click('Sign out')
@@ -124,6 +125,7 @@ async (page) => {
     await dialog.dismiss()
     await logout
     if (!dialog.message().includes('รอซิงก์')) throw Error('No sign-out warning for pending workout')
+    await p.evaluate(() => window.scrollTo(0, 0))
     await p.screenshot({ path: 'output/playwright/offline.png' })
     await ctx.setOffline(false)
     await see('บันทึกแล้ว')
