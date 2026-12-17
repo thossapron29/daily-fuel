@@ -1,27 +1,29 @@
 # Daily Fuel visual direction
 
-The active palette is **Butter & Cobalt**, inspired by the live Bread & Butter reference at https://breadandbutter.club/. The user's direction is a butter-yellow canvas, cream cards, charcoal text, and blue primary actions.
+The **Butter & Cobalt** palette pairs a soft yellow header with a cream canvas. Cobalt marks actions and progress. Navy gives headings and numbers the same cool undertone.
 
 ## Active palette
 
 | Role | Color | Use |
 | --- | --- | --- |
-| Canvas | #FFF4C8 | Butter-yellow background across the app and installed PWA |
-| Paper | #FFFBEC | Cream cards, journals, forms and dialogs |
-| Ink | #393939 | Headings, body text and key nutrition values |
-| Muted ink | #696557 | Supporting text on cream and yellow backgrounds |
-| Cobalt | #063FBE | Primary buttons, links, icons and energy visualization |
-| Deep cobalt | #04329A | Primary button hover |
-| Soft blue | #E8EDFF | Selected controls and supporting icon backgrounds |
-| Butter accent | #F5DB79 | Apron detail and decorative accents |
-| Butter cream | #FFF0B3 | Supporting notes and calendar background accents |
-| Line | #E4D9B4 | Warm dividers and card borders |
+| Canvas | #FFFAED | Cream page background and PWA launch surface |
+| Paper | #FFFEFB | Warm white cards, journals, forms and dialogs |
+| Ink | #23324E | Headings, body text and key nutrition values |
+| Muted ink | #586278 | Supporting text on cream and yellow backgrounds |
+| Cobalt | #385BAC | Primary buttons, links, icons and energy visualization |
+| Deep cobalt | #29488F | Primary button hover |
+| Soft blue | #EAF0FA | Selected controls and supporting icon backgrounds |
+| Butter accent | #FFE593 | Rest control, brand mark and illustration details |
+| Butter cream | #FFF0BC | Header, browser theme and supporting notes |
+| Line | #E8E2D3 | Warm dividers and card borders |
 
 Overview uses the same theme tokens as the dashboard, including its calendar, legend and summary cards. Error, warning, and over-target states retain their semantic warm colors. The generic offline page and PWA theme colors use this palette too.
 
+The header blends through #FFF5D7 into the cream canvas. In Training, use that same pale yellow for planned work and soft blue for completed sets. Use warm white for selected navigation on the yellow header. Macro bars use cobalt, gold (#B27F1F) and slate blue (#7086B6) on a neutral #F3F1EB track.
+
 ## Illustrations
 
-The editable SVG originals use cobalt clothing and ceramics, a cream apron with a butter pocket, and charcoal details. Skin, tomatoes and vegetables retain natural colors. Avatars use matching blue clothing with butter or pale-blue backgrounds.
+The editable SVG originals use cobalt clothing and ceramics, a cream apron with a butter pocket, and navy details. Skin, tomatoes and vegetables retain natural colors. Avatars use matching blue clothing with butter or pale-blue backgrounds.
 
 The app uses lightweight `*-animated.svg` variants. The cook's spoon stirs slightly, a heart lifts, and decorative sparkles twinkle; the salad's chopsticks tilt with a small sparkle. Each animation plays twice over four seconds, then settles. All motion is inside `prefers-reduced-motion: no-preference`, so reduced-motion users see the complete static artwork. No animation library, timers, React state or nutrition logic is added. The static source SVGs remain available for editing and reuse.
 

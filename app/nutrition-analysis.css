@@ -1,4 +1,4 @@
-.daily-analysis-card { display: grid; min-width: 0; gap: 24px; padding: var(--card-padding); border: 1px solid var(--line); border-radius: 24px; background: var(--paper); }
+.daily-analysis-card { box-shadow: var(--surface-shadow); display: grid; min-width: 0; gap: 24px; padding: var(--card-padding); border: 1px solid var(--line); border-radius: 24px; background: var(--paper); }
 .reflection-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .reflection-intro { min-width: 0; }
 .reflection-intro h2 { margin: 8px 0; font-size: 26px; line-height: 1.4; letter-spacing: -.035em; }

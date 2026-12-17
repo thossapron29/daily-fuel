@@ -5,11 +5,11 @@
 .household-people > span { display: flex; align-items: center; gap: 6px; }
 .household-people > span > span { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .household-people .avatar { width: 28px; height: 28px; }
-.person-snapshot, .person-coverage, .household-journal { padding: var(--card-padding); border: 1px solid var(--line); border-radius: 24px; background: var(--paper); min-width: 0; }
+.person-snapshot, .person-coverage, .household-journal { box-shadow: var(--surface-shadow); padding: var(--card-padding); border: 1px solid var(--line); border-radius: 24px; background: var(--paper); min-width: 0; }
 .person-snapshot > header, .person-coverage > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .person-snapshot > header > div { min-width: 0; }
 .person-snapshot h2 { margin: 8px 0; font-size: 30px; line-height: 1.3; overflow-wrap: anywhere; }
-.person-snapshot h2 > span { color: var(--primary); }
+.person-snapshot .eyebrow, .person-snapshot-bottom svg, .person-snapshot h2 > span { color: var(--primary); }
 .person-snapshot header p { color: var(--muted); font-size: 13px; line-height: 1.7; }
 .person-meal-count { flex-shrink: 0; border-radius: 20px; padding: 8px 12px; background: var(--blue-soft); color: var(--primary); font-size: 12px; }
 .person-ben .person-meal-count { background: var(--butter-soft); color: var(--butter-ink); }
@@ -25,7 +25,7 @@
 .person-macro > div:first-child { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 13px; }
 .person-macro b { font-size: 15px; font-variant-numeric: tabular-nums; }
 .person-macro b small { color: var(--muted); font-size: 11px; font-weight: 400; }
-.person-macro-track, .coverage-track { height: 6px; margin-top: 10px; border-radius: 8px; overflow: hidden; background: var(--line); }
+.person-macro-track, .coverage-track { height: 6px; margin-top: 10px; border-radius: 8px; overflow: hidden; background: var(--track); }
 .person-macro-track > span, .coverage-track > span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
 .person-macro.carbs .person-macro-track > span { background: var(--carbs); }
 .person-macro.fat .person-macro-track > span { background: var(--fat); }
@@ -51,7 +51,7 @@
 .coverage-row-values p > span, .coverage-row-values > span { color: var(--muted); font-size: 12px; }
 .coverage-row-values > span > b { color: var(--ink); font-weight: 600; }
 .coverage-track { margin-top: 12px; background: var(--butter-soft); }
-.coverage-track > span { background: var(--line); }
+.coverage-track > span { background: var(--fat); }
 .complete .coverage-track > span { background: var(--primary); }
 .coverage-row-note { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 1.8; }
 .coverage-sources { display: grid; gap: 10px; padding-top: 20px; }

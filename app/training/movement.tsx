@@ -91,12 +91,12 @@ function PoseFigure({ pose, ghost }: { pose: Pose; ghost?: boolean }) {
   const [sx, sy, ex, ey, hx, hy, cx, cy, kx, ky, fx, fy] = pose;
   const length = Math.hypot(sx - cx, sy - cy);
   return (
-    <g stroke={ghost ? '#98addd' : '#063FBE'} fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <g stroke={ghost ? 'var(--blue-line)' : 'var(--primary)'} fill="none" strokeLinecap="round" strokeLinejoin="round">
       <circle
         cx={sx + (10 * (sx - cx)) / length}
         cy={sy + (10 * (sy - cy)) / length}
         r={5.5}
-        fill={ghost ? '#98addd' : '#063FBE'}
+        fill={ghost ? 'var(--blue-line)' : 'var(--primary)'}
       />
       <path strokeWidth={6} d={`M${sx} ${sy} L${cx} ${cy} ${kx} ${ky} ${fx} ${fy} h5`} />
       <path strokeWidth={4.5} d={`M${sx} ${sy} L${ex} ${ey} ${hx} ${hy}`} />
@@ -113,9 +113,9 @@ export function Movement({ item }: { item: Exercise }) {
       aria-label={item.name + ' · ภาพแนวการเคลื่อนไหวจากสีอ่อนไปสีเข้ม'}
       viewBox="0 0 100 96"
     >
-      <path d="M8 89H92" stroke="#bdcbed" strokeWidth="2" />
+      <path d="M8 89H92" stroke="var(--blue-line)" strokeWidth="2" />
       {diagram[2] && (
-        <path d={diagram[2]} stroke="#746d53" fill="none" strokeWidth="4" strokeLinecap="round" />
+        <path d={diagram[2]} stroke="var(--butter-ink)" fill="none" strokeWidth="4" strokeLinecap="round" />
       )}
       <PoseFigure pose={diagram[0]} ghost />
       <PoseFigure pose={diagram[1]} />
