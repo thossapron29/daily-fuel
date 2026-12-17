@@ -1,7 +1,7 @@
 'use client';
 
 import {useState, type Dispatch, type SetStateAction} from 'react';
-import {ArrowUpRight, ArrowRight, Plus, X, Sun, LayoutDashboard, Utensils, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Flame, Leaf, Heart, Check, LogOut, Package, ChartNoAxesCombined} from 'lucide-react';
+import {ArrowUpRight, ArrowRight, Plus, X, BookOpen, LayoutDashboard, Utensils, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Flame, Leaf, Heart, Check, LogOut, Package, ChartNoAxesCombined} from 'lucide-react';
 import NutritionOverview from './nutrition-overview';
 import HouseholdDashboard from './household-dashboard';
 import type {AnalysisRequest,AnalysisResult} from '../lib/nutrition-analysis';
@@ -38,12 +38,7 @@ const navigation = [
   {name:'Weight log', icon:Scale},
 ];
 const nutritionChat='https://chatgpt.com/c/6addb2bb-1bdc-83ec-bb70-f24d87244f8d';
-const meals = [
-  {name:'Breakfast', icon:Sun, hint:'เริ่มวันด้วยมื้อดีๆ'},
-  {name:'Lunch', icon:Utensils, hint:'เติมพลังระหว่างวัน'},
-  {name:'Dinner', icon:Flame, hint:'อิ่มสบาย ส่งท้ายวัน'},
-  {name:'Snack', icon:Leaf, hint:'ความอร่อยเล็กๆ ระหว่างมื้อ'},
-];
+const foodTabs = ['Food diary','Pantry','My recipes'];
 
 export default function Workspace(props:Props) {
   const {account, cloud, email, password, error, setEmail, setPassword, setError, auth, authPending, authMessage, signOut, localImport, importing, importLocalData, cloudNotice,
@@ -51,6 +46,7 @@ export default function Workspace(props:Props) {
     food, setFood, weight, setWeight, addFood, addIngredientMeal, ingredientFoods, removeFood, saveRecipe, logRecipe, saveProfile, addWeight} = props;
   const [foodOpen, setFoodOpen] = useState(false);
   const [mealMessage,setMealMessage]=useState('');
+  const inFood = foodTabs.includes(tab);
   const p = profiles.find(x=>x.id===who)!;
   const eaten = entries.reduce((sum,x)=>sum+Number(x.calories),0);
   const dateText = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric'}).format(new Date(day+'T12:00:00'));
@@ -76,7 +72,7 @@ export default function Workspace(props:Props) {
   return <div className="shell">
     <header className="topbar">
       <button className="brand-button" aria-label="Daily Fuel home" onClick={()=>setTab('Dashboard')}><Brand/></button>
-      <nav aria-label="Main navigation">{navigation.map(({name,icon:Icon})=><button key={name} className={tab===name?'selected':''} aria-current={tab===name?'page':undefined} onClick={()=>{setMealMessage('');setTab(name)}}><Icon size={17}/><span>{name}</span></button>)}</nav>
+      <nav aria-label="Main navigation">{navigation.map(({name,icon:Icon})=><button key={name} className={tab===name||(name==='Food diary'&&inFood)?'selected':''} aria-current={tab===name?'page':undefined} onClick={()=>{setMealMessage('');setTab(name)}}><Icon size={17}/><span>{name}</span></button>)}</nav>
       <div className="top-actions">
         <button className={'icon-button settings-button '+(tab==='Settings'?'active':'')} aria-label="Settings" onClick={()=>setTab('Settings')}><Settings size={20}/></button><span className="top-divider"/>
         {tab==='Dashboard'?<div className="household-people" aria-label="แสดงทั้งสองโปรไฟล์">{profiles.map(profile=><span key={profile.id}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span></span>)}</div>:<div className="profile-switch" aria-label="Select profile">{profiles.map(profile=><button key={profile.id} aria-label={profile.name} className={who===profile.id?'chosen':''} aria-pressed={who===profile.id} onClick={()=>{if(who!==profile.id){setFood(emptyMealDraft());setWeight(0);setError('')}setWho(profile.id)}}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span>{who===profile.id&&<Check size={12}/>}</button>)}</div>}
@@ -103,8 +99,20 @@ export default function Workspace(props:Props) {
       {tab==='Overview'&&<NutritionOverview entries={mealHistory} profile={p} day={day} setDay={setDay} openDay={()=>setTab('Dashboard')}/>}
       {tab==='Dashboard'&&<HouseholdDashboard profiles={profiles} entries={mealHistory} date={day} account={account} cloud={cloud} weights={weights} onAnalyze={props.analyzeNutrition} openDiary={person=>{setWho(person);setTab('Food diary')}}/>}
 
+      {inFood&&<div className="food-tools">
+        {tab==='Food diary'?<button className="primary" onClick={()=>openFood()}><Plus size={18}/> เพิ่มมื้อเอง</button>
+          :<button className="secondary" onClick={()=>setTab('Food diary')}><ChevronLeft size={16}/> กลับไปที่มื้ออาหาร</button>}
+        {tab!=='My recipes'&&<button className="secondary" onClick={()=>setTab('My recipes')}><BookOpen size={17}/> สูตรอาหาร</button>}
+        {tab!=='Pantry'&&<button className="secondary" onClick={()=>setTab('Pantry')}><Package size={17}/> ตู้วัตถุดิบ</button>}
+      </div>}
+      {tab==='Pantry'&&<Pantry/>}
+      {tab==='My recipes'&&<RecipeBuilder key={who} {...{recipes,profiles,who,day}} extraFoods={ingredientFoods} onSave={saveRecipe} onLog={logRecipe}/>}
+      {tab==='Food diary'&&foodOpen&&<MealDialog key={who} {...{loadSharedMenus,recipes,profiles,who,day,food,setFood,error,addFood}}
+        history={mealHistory} onIngredientMeal={addIngredientMeal} extraFoods={ingredientFoods} onLog={logRecipe}
+        onClose={()=>setFoodOpen(false)} onOpenRecipes={()=>{setFoodOpen(false);setTab('My recipes')}}
+        onSuccess={message=>{setMealMessage(message);setFoodOpen(false);setFood(emptyMealDraft())}}/>}
       {tab==='Food diary'&&<section className="panel"><div className="section-heading"><div><span className="eyebrow">YOUR FOOD JOURNAL</span><h2 className="card-title">A day of nourishment</h2></div><span className="total-badge">{eaten.toLocaleString()} kcal</span></div>
-        {entries.length?entries.map(x=><div className="entry" key={x.id}><span className="meal-icon meal-1"><Utensils size={20}/></span><div className="entry-description"><b>{x.name}</b><span>{x.meal}{x.portion_amount ? ` · ${x.portion_amount} ${x.portion_unit === 'grams' ? 'g' : 'เสิร์ฟ'}` : ''} · Protein {x.protein}g / Carbs {x.carbs}g / Fat {x.fat}g</span>{x.nutrition_source==='chatgpt_estimate'&&<span className="entry-source">ประมาณจาก ChatGPT</span>}<ExtraNutritionSummary meal={x}/>{!!x.ingredient_items?.length&&<details className="entry-ingredients"><summary>วัตถุดิบ ({x.ingredient_items.length})</summary><ul>{x.ingredient_items.map(item=><li key={item.id}>{item.food.name} ({stateLabels[item.food.state]}) <b>{item.grams} {item.unit||'g'}</b></li>)}</ul></details>}</div><b>{x.calories} <small>kcal</small></b><button className="icon-button" aria-label={`Delete ${x.name}`} onClick={()=>removeFood(x.id)}><X size={17}/></button></div>):<div className="empty-state"><img src="/illustrations/salad-bowl-animated.svg" width="300" height="230" alt=""/><h3>Your first bite starts here.</h3><p>ยังไม่มีมื้ออาหารในวันนี้ คุยกับ ChatGPT เพื่อเตรียมบันทึกมื้อได้เลย</p><a className="primary chat-meal-link" href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={16}/></a></div>}
+        {entries.length?entries.map(x=><div className="entry" key={x.id}><span className="meal-icon meal-1"><Utensils size={20}/></span><div className="entry-description"><b>{x.name}</b><span>{x.meal}{x.portion_amount ? ` · ${x.portion_amount} ${x.portion_unit === 'grams' ? 'g' : 'เสิร์ฟ'}` : ''} · Protein {x.protein}g / Carbs {x.carbs}g / Fat {x.fat}g</span>{x.nutrition_source==='chatgpt_estimate'&&<span className="entry-source">ประมาณจาก ChatGPT</span>}<ExtraNutritionSummary meal={x}/>{!!x.ingredient_items?.length&&<details className="entry-ingredients"><summary>วัตถุดิบ ({x.ingredient_items.length})</summary><ul>{x.ingredient_items.map(item=><li key={item.id}>{item.food.name} ({stateLabels[item.food.state]}) <b>{item.grams} {item.unit||'g'}</b></li>)}</ul></details>}</div><b>{x.calories} <small>kcal</small></b><button className="icon-button" aria-label={`Delete ${x.name}`} onClick={()=>removeFood(x.id)}><X size={17}/></button></div>):<div className="empty-state"><img src="/illustrations/salad-bowl-animated.svg" width="300" height="230" alt=""/><h3>Your first bite starts here.</h3><p>เพิ่มมื้อเองด้านบน หรือเตรียมมื้อผ่าน ChatGPT ได้เลย</p><a className="primary chat-meal-link" href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={16}/></a></div>}
       </section>}
 
 

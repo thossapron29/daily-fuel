@@ -194,3 +194,9 @@
   .weight-form > label, .weight-form > .primary { width: 100%; }
   footer { margin-top: var(--space-5); }
 }
+.food-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.food-tools button { min-height: 44px; }
+@media (max-width: 650px) {
+  .food-tools button { flex: 1 1 auto; font-size: 13px; padding: 10px; }
+  .food-tools button:first-child { flex-basis: 100%; }
+}
