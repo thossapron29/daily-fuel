@@ -1,3 +1,4 @@
+import type { Feedback } from './history';
 import { allowed, exercise, type Limits } from './catalog';
 import { checkPlan, inRange, planItem, type Option, type PlanItem, type SavedPlan } from './plans';
 
@@ -13,7 +14,7 @@ export type Block = {
   severity: string;
   target: PlanItem;
 };
-export type Workout = { blocks: Block[]; restUntil: number | null };
+export type Workout = { blocks: Block[]; restUntil: number | null; feedback?: Feedback };
 export type Session = {
   id: string;
   plan_id: string;
@@ -113,7 +114,7 @@ export function markSet(w: Workout, index: number, at: number, limits: Limits, n
   }
   const blocks = [...w.blocks];
   blocks[index] = { ...b, sets: b.sets.map((r, i) => (i === at ? { ...r, done: !row.done } : r)) };
-  return { blocks, restUntil: row.done || !b.target.rest ? null : now + b.target.rest * 1000 };
+  return { ...w, blocks, restUntil: row.done || !b.target.rest ? null : now + b.target.rest * 1000 };
 }
 export function clockText(seconds: number) {
   const n = Math.max(0, Math.floor(seconds));

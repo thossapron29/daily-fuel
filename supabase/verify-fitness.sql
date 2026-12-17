@@ -43,6 +43,13 @@ do $$ begin
  if not found then raise exception 'Session write failed'; end if;
  update public.workout_sessions set version=2,change_id=gen_random_uuid() where version=1;
  if found then raise exception 'Stale write accepted'; end if;
+ update public.workout_sessions set version=3,change_id=gen_random_uuid(),ended_at=started_at+interval '40 minutes';
+ if not found then raise exception 'Completion failed'; end if;
+ update public.workout_sessions set version=4,change_id=gen_random_uuid(),ended_at=null;
+ if found then raise exception 'Completed session overwritten'; end if;
+ if not exists(select from public.workout_sessions s join public.workout_plans p on p.id=s.plan_id
+  where s.ended_at is not null and s.data#>>'{blocks,0,sets,0,done}'='true' and p.approved)
+ then raise exception 'Plan or performance lost'; end if;
 end $$;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 do $$ begin

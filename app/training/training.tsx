@@ -8,6 +8,9 @@ import { latestProfile, saveFitness, type Scope } from '../../lib/training/stora
 import { Planner } from './planner';
 import { listPlans, type SavedPlan } from '../../lib/training/plans';
 import Live from './live';
+import { History } from './history';
+import { historyPage, type HistoryRow } from '../../lib/training/history';
+import { History as HistoryIcon } from 'lucide-react';
 import { beginSession, resumeSession, type Resume } from '../../lib/training/session-store';
 import FitnessForm from './fitness-form';
 
@@ -62,6 +65,7 @@ function Library({ profile }: { profile: Fitness }) {
 
 const tabs = [
   { key: 'plans', name: 'แผนฝึก', icon: Dumbbell },
+  { key: 'history', name: 'ประวัติ', icon: HistoryIcon },
   { key: 'fitness', name: 'โปรไฟล์ฝึก', icon: SlidersHorizontal },
   { key: 'library', name: 'คลังท่า', icon: BookOpen },
 ];
@@ -74,6 +78,7 @@ export default function Training({
   person: Profile;
   onSaved: () => void;
 }) {
+  const [history, setHistory] = useState<HistoryRow[]>([]);
   const [work, setWork] = useState<Resume | null>(null);
   const [plans, setPlans] = useState<SavedPlan[]>([]);
   const [view, show] = useState('fitness');
@@ -83,10 +88,11 @@ export default function Training({
   useEffect(() => {
     let stale = false;
     setError('');
-    Promise.all([latestProfile(scope), listPlans(scope), resumeSession(scope)])
-      .then(([row, rows, active]) => {
+    Promise.all([latestProfile(scope), listPlans(scope), resumeSession(scope), historyPage(scope)])
+      .then(([row, rows, active, past]) => {
         if (!stale) {
           setFitness(row);
+          setHistory(past);
           setPlans(rows);
           setWork(active);
           show(active ? 'live' : row ? 'plans' : 'fitness');
@@ -154,6 +160,7 @@ export default function Training({
           }}
         />
       )}
+      {fitness && view === 'history' && <History rows={history} scope={scope} update={setHistory} />}
       {fitness && work && (
         <div hidden={view !== 'live'}>
           <Live
@@ -162,6 +169,15 @@ export default function Training({
             initial={work}
             fitness={fitness.data}
             name={person.name}
+            history={history}
+            onComplete={() => {
+              setWork(null);
+              show('history');
+              window.scrollTo(0, 0);
+              historyPage(scope)
+                .then(setHistory)
+                .catch((e) => setError(e.message));
+            }}
           />
         </div>
       )}

@@ -351,3 +351,63 @@
     padding: 14px;
   }
 }
+
+.train-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  background: var(--blue-soft);
+  border-radius: 18px;
+  padding: 18px;
+}
+.train-stats b {
+  color: var(--primary);
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+.training .train-choices.train-tabs button {
+  white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .training .train-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 3px 0;
+  }
+  .training .train-tabs button {
+    flex: 1 0 auto;
+  }
+}
+
+.training .panel {
+  border-radius: var(--radius);
+}
+.train-clock button {
+  background: var(--canvas);
+  color: var(--primary);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.training .train-live .train-sets button[aria-checked='true'] {
+  background: var(--primary);
+  color: white;
+}
+.shell:has(.train-live) .train-tabs [aria-pressed='true'] {
+  background: var(--primary);
+  color: white;
+}
+@media (max-width: 650px) {
+  .content:has(.training > div:not([hidden]) .train-live) .page-heading {
+    display: none;
+  }
+  .training .train-tabs {
+    margin-bottom: 10px;
+  }
+  .train-live .train-hint {
+    padding: 10px 12px;
+  }
+  .train-live .train-hint small {
+    font-size: 12px;
+  }
+}
