@@ -12,7 +12,7 @@ export type PlanItem = {
   rpe: number | null;
   note: string;
 };
-export type Plan = { date: string; title: string; split: Split; items: PlanItem[] };
+export type Plan = { date: string; title: string; split: Split; items: PlanItem[]; origin?: 'ai' };
 export type SavedPlan = { id: string; fitness_id: string; approved: boolean; data: Plan };
 export function option(id: string): Option {
   return { exercise: id, station: '', kg: null };
