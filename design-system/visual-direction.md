@@ -60,3 +60,7 @@ The Dashboard reflection uses `app/nutrition-analysis.css`: a cream card with a 
 - Macro plan cards show Moderate Carb (P/C/F 30/35/35), Lower Carb (40/20/40) and Higher Carb (30/50/20), all based on the selected calorie goal. The saved plan feeds the Dashboard. These are selectable presets, not a claim of a universally optimal diet.
 - Responsive grids, native date picker, accessible dialogs, visible keyboard focus and reduced motion.
 - Theme changes apply to navigation, profiles, all pages, forms, dialogs and sign-in.
+
+## App icon
+
+The yellow flame above an ivory bowl is the shared Daily Fuel mark. Edit `public/icons/daily-fuel.svg` and run `pnpm icons` to regenerate the browser and install assets. Update the version in `lib/app-icons.ts` when changing the artwork. The header, sign-in, plugin screens and footer use the same SVG. The Apple touch icon and maskable Android asset have edge-to-edge cobalt backgrounds so the device can apply its own mask.

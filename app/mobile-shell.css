@@ -31,8 +31,7 @@
   }
   .topbar .brand-button { min-height:44px;display:flex;align-items:center; }
   .topbar .brand { font-size:22px;letter-spacing:-1.3px; }
-  .topbar .brand-mark { width:29px;height:33px;border-radius:15px 15px 15px 5px;margin-right:7px; }
-  .topbar .brand-mark svg {width:19px;}
+  .topbar .brand-mark { width:34px;height:34px;margin-right:8px; }
   .topbar .household-people,.topbar .top-divider { display: none; }
   .topbar .top-actions {gap:8px;min-width:0;}
   .top-actions .settings-button {order:2;background:#ffffffa8;color:var(--ink);height:44px;width:44px;flex-shrink:0;}
@@ -214,7 +213,7 @@
 
 @media(max-width:365px) {
   .topbar .brand {font-size:19px}
-  .topbar .brand-mark {width:26px;height:30px;margin-right:5px;}
+  .topbar .brand-mark {width:29px;height:29px;margin-right:6px;}
   .topbar .top-actions {gap:3px}
   .mobile-chat {padding-inline:4px}
   .topbar .profile-switch button.chosen {padding:4px;}

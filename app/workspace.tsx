@@ -3,9 +3,10 @@
 import {useEffect,useState, type Dispatch, type SetStateAction} from 'react';
 import {AppNavigation, MobileWeek, compactTitle} from './app-navigation';
 import Avatar from './avatar';
+import Brand from './brand';
 import Training from './training/training';
 import type {Scope} from '../lib/training/storage';
-import {ArrowUpRight, ArrowRight, Plus, X, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Flame, Leaf, Check, LogOut} from 'lucide-react';
+import {ArrowUpRight, ArrowRight, Plus, X, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Leaf, Check, LogOut} from 'lucide-react';
 import NutritionOverview from './nutrition-overview';
 import HouseholdDashboard from './household-dashboard';
 import type {AnalysisRequest,AnalysisResult} from '../lib/nutrition-analysis';
@@ -119,5 +120,3 @@ export default function Workspace(props:Props) {
 
   </div>;
 }
-
-function Brand() {return <span className="brand"><span className="brand-mark"><Flame size={23} strokeWidth={1.8}/></span>daily<span>fuel</span><i>.</i></span>}

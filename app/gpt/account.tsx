@@ -1,7 +1,8 @@
 'use client';
 import {useEffect,useState} from 'react';
 import type {Session,SupabaseClient} from '@supabase/supabase-js';
-import {Flame,ArrowLeft,LockKeyhole} from 'lucide-react';
+import Brand from '../brand';
+import {ArrowLeft,LockKeyhole} from 'lucide-react';
 import {getSupabase} from '../../lib/data';
 
 export function useFuelAccount(){
@@ -14,7 +15,7 @@ export function useFuelAccount(){
  return {db,session,ready};
 }
 export function GptFrame({children}:{children:React.ReactNode}){
- return <main className="gpt-page"><header className="gpt-header"><a href="/" className="brand"><span className="brand-mark"><Flame size={23}/></span>daily<span>fuel</span><i>.</i></a><a href="/" className="textbutton"><ArrowLeft size={15}/> กลับ Daily Fuel</a></header>{children}</main>;
+ return <main className="gpt-page"><header className="gpt-header"><a href="/" className="brand-home" aria-label="Daily Fuel home"><Brand/></a><a href="/" className="textbutton"><ArrowLeft size={15}/> กลับ Daily Fuel</a></header>{children}</main>;
 }
 export function FuelSignIn({db}:{db:SupabaseClient|null}){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
