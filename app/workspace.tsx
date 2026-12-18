@@ -1,9 +1,11 @@
 'use client';
 
 import {useEffect,useState, type Dispatch, type SetStateAction} from 'react';
+import {AppNavigation, MobileWeek, compactTitle, foodTabs} from './app-navigation';
+import Avatar from './avatar';
 import Training from './training/training';
 import type {Scope} from '../lib/training/storage';
-import {Dumbbell, ArrowUpRight, ArrowRight, Plus, X, BookOpen, LayoutDashboard, Utensils, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Flame, Leaf, Heart, Check, LogOut, Package, ChartNoAxesCombined} from 'lucide-react';
+import {ArrowUpRight, ArrowRight, Plus, X, BookOpen, Utensils, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Flame, Leaf, Check, LogOut, Package} from 'lucide-react';
 import NutritionOverview from './nutrition-overview';
 import HouseholdDashboard from './household-dashboard';
 import type {AnalysisRequest,AnalysisResult} from '../lib/nutrition-analysis';
@@ -36,12 +38,8 @@ type Props = {
   saveProfile:(profile:Profile)=>Promise<boolean>; addWeight:()=>Promise<void>;
 };
 
-const navigation = [
-  {name:'Dashboard', icon:LayoutDashboard}, {name:'Overview', icon:ChartNoAxesCombined}, {name:'Food diary', icon:Utensils},
-  {name:'Training',icon:Dumbbell}, {name:'Weight log', icon:Scale},
-];
 const nutritionChat='https://chatgpt.com/c/6addb2bb-1bdc-83ec-bb70-f24d87244f8d';
-const foodTabs = ['Food diary','Pantry','My recipes'];
+
 
 export default function Workspace(props:Props) {
   const {account, cloud, email, password, error, setEmail, setPassword, setError, auth, authPending, authMessage, signOut, localImport, importing, importLocalData, cloudNotice,
@@ -66,7 +64,16 @@ export default function Workspace(props:Props) {
     d.setDate(d.getDate()+amount);
     setDay(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
   }
-  function openFood(meal='Lunch') { setMealMessage('');setError('');setFood({...food,meal}); setFoodOpen(true); }
+  const hasDay = ['Dashboard','Food diary','Weight log'].includes(tab);
+  const mobileTitle = compactTitle(tab,day);
+  function selectPerson(id:string) {
+    if(who===id)return;
+    setFood(emptyMealDraft());setWeight(0);setError('');setWho(id);
+  }
+  function openFood(id=who) {
+    selectPerson(id);setMealMessage('');setError('');setFoodOpen(true);
+  }
+  useEffect(()=>{setFoodOpen(false);setMealMessage('')},[tab]);
 
 
   if (cloud && !account) return <div className="auth">
@@ -83,47 +90,55 @@ export default function Workspace(props:Props) {
   return <div className="shell">
     <header className="topbar">
       <button className="brand-button" aria-label="Daily Fuel home" onClick={()=>setTab('Dashboard')}><Brand/></button>
-      <nav aria-label="Main navigation">{navigation.map(({name,icon:Icon})=><button key={name} className={tab===name||(name==='Food diary'&&inFood)?'selected':''} aria-current={tab===name?'page':undefined} onClick={()=>{setMealMessage('');setTab(name)}}><Icon size={17}/><span>{name}</span></button>)}</nav>
+      <AppNavigation tab={tab} navigate={setTab}/>
       <div className="top-actions">
+        {tab==='Dashboard'&&<a className="mobile-chat" href={nutritionChat} aria-label="บันทึกผ่าน ChatGPT">ChatGPT <ArrowUpRight size={16}/></a>}
         <button className={'icon-button settings-button '+(tab==='Settings'?'active':'')} aria-label="Settings" onClick={()=>setTab('Settings')}><Settings size={20}/></button><span className="top-divider"/>
-        {tab==='Dashboard'?<div className="household-people" aria-label="แสดงทั้งสองโปรไฟล์">{profiles.map(profile=><span key={profile.id}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span></span>)}</div>:<div className="profile-switch" aria-label="Select profile">{profiles.map(profile=><button key={profile.id} aria-label={profile.name} className={who===profile.id?'chosen':''} aria-pressed={who===profile.id} onClick={()=>{if(who!==profile.id){setFood(emptyMealDraft());setWeight(0);setError('')}setWho(profile.id)}}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span>{who===profile.id&&<Check size={12}/>}</button>)}</div>}
+        {tab==='Dashboard'?<div className="household-people" aria-label="แสดงทั้งสองโปรไฟล์">{profiles.map(profile=><span key={profile.id}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span></span>)}</div>:<div className="profile-switch" aria-label="Select profile">{profiles.map(profile=><button key={profile.id} aria-label={profile.name} className={who===profile.id?'chosen':''} aria-pressed={who===profile.id} onClick={()=>selectPerson(profile.id)}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span>{who===profile.id&&<Check size={12}/>}</button>)}</div>}
       </div>
     </header>
 
     <main className="content">
-      <div className={`page-heading ${tab==='Dashboard'?'dashboard-heading':''}`}><div>
+      <div className={`page-heading ${hasDay?'dated-heading':''} ${tab==='Dashboard'?'dashboard-heading':''}`}><div className="desktop-heading">
         <div className="eyebrow"><span/> A LITTLE BETTER, EVERY DAY</div>
         <h1>{tab==='Dashboard'?<>Feeling good starts here<span className="heading-dot">.</span></>:tab==='Training'?'Training.':tab==='Overview'?'A little progress, every day.':tab==='Food diary'?'Your daily bites.':tab==='My recipes'?'Made with love.':tab==='Pantry'?'Our everyday ingredients.':tab==='Weight log'?'Small steps, real progress.':'A little more about you.'}</h1>
         <p className="sub">{tab==='Dashboard'?`ภาพรวมของ${profiles.map(profile=>profile.name).join('กับ')} · แต่ละคนเทียบกับเป้าหมายของตัวเอง`:tab==='Training'?`วางแผนและบันทึกการฝึกของ${p.name}`:tab==='Overview'?`ภาพรวมโภชนาการของ${p.name} ในจังหวะของตัวเอง`:tab==='Food diary'?'ทุกมื้อเล็กๆ คือส่วนหนึ่งของการดูแลตัวเอง':tab==='My recipes'?'สูตรโปรดจากครัวของเรา แชร์กันได้ทั้งนิวและเบ้น':tab==='Pantry'?'เครื่องปรุงและวัตถุดิบที่บ้านเราใช้ เลือกง่ายได้ทุกมื้อ':tab==='Weight log'?'ค่อยๆ ดูแลตัวเอง ในจังหวะที่เป็นคุณ':'ปรับข้อมูลและเป้าหมายให้เหมาะกับตัวเอง'}</p>
-      </div>{['Dashboard','Food diary'].includes(tab)&&<a className={`primary add-food chat-meal-link ${tab==='Dashboard'?'dashboard-quick-log':''}`} href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={17}/></a>}</div>
+      </div>
+        {!hasDay&&<h1 className="mobile-title">{mobileTitle}</h1>}
+        {['Dashboard','Food diary'].includes(tab)&&<a className={`primary add-food chat-meal-link ${tab==='Dashboard'?'dashboard-quick-log':''}`} href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={17}/></a>}
+      </div>
 
       <p className="meal-status" role="status">{mealMessage}</p>
       {cloudNotice&&<p className="cloud-notice" role="status">{cloudNotice}</p>}
       {localImport&&<section className="local-import"><div><span className="eyebrow">BRING YOUR GOOD DAYS WITH YOU</span><h3>นำเข้าข้อมูลเดิมจากอุปกรณ์นี้</h3><p>{localImport.profiles} โปรไฟล์ · {localImport.pantry} ของในตู้ · {localImport.recipes} สูตร · {localImport.entries} รายการอาหาร · {localImport.weights} บันทึกน้ำหนัก</p><span>นำเข้าโปรไฟล์และเป้าหมายไปยังบัญชีที่ล็อกอินอยู่ โดยเก็บต้นฉบับในอุปกรณ์ไว้</span></div><button className="primary" disabled={importing} onClick={importLocalData}>{importing?'กำลังนำเข้า…':'นำเข้าข้อมูลเดิม'}</button></section>}
       {error&&<div className="alert" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}><X size={16}/></button></div>}
-      {['Dashboard','Food diary','Weight log'].includes(tab)&&<div className="day-toolbar"><div className="day-picker">
+      {hasDay&&<div className="day-toolbar">
+        <h1 className="mobile-title">{mobileTitle}</h1>
+        <div className="day-picker">
         <button className="icon-button" aria-label="Previous day" onClick={()=>changeDay(-1)}><ChevronLeft size={17}/></button>
-        <label className="date-label"><CalendarDays size={16}/><span>{day===today()?'Today, ':''}{dateText}</span><input aria-label="Select date" type="date" value={day} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/></label>
+        <label className="date-label"><CalendarDays size={16}/><span className="full-date">{day===today()?'Today, ':''}{dateText}</span><span className="short-date">{new Date(day+'T12:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})}</span><input aria-label="Select date" type="date" value={day} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/></label>
         <button className="icon-button" aria-label="Next day" onClick={()=>changeDay(1)}><ChevronRight size={17}/></button>
       </div><span className="day-note"><Leaf size={14}/> Your pace. Your progress.</span></div>}
 
+      {tab==='Dashboard'&&<MobileWeek day={day} onChange={setDay}/>}
       {tab==='Training'&&<Training key={props.training.person} scope={props.training} person={p} onSaved={props.onFitnessSaved}/>}
       {tab==='Overview'&&<NutritionOverview entries={mealHistory} profile={p} day={day} setDay={setDay} openDay={()=>setTab('Dashboard')}/>}
-      {tab==='Dashboard'&&<HouseholdDashboard profiles={profiles} entries={mealHistory} date={day} account={account} cloud={cloud} weights={weights} onAnalyze={props.analyzeNutrition} openDiary={person=>{setWho(person);setTab('Food diary')}}/>}
+      {tab==='Dashboard'&&<HouseholdDashboard profiles={profiles} entries={mealHistory} date={day} account={account} cloud={cloud} weights={weights} onAnalyze={props.analyzeNutrition} addMeal={openFood} openDiary={person=>{selectPerson(person);setTab('Food diary')}}/>}
 
       {inFood&&<div className="food-tools">
-        {tab==='Food diary'?<button className="primary" onClick={()=>openFood()}><Plus size={18}/> เพิ่มมื้อเอง</button>
+        {tab==='Food diary'?<><button className="primary" onClick={()=>openFood()}><Plus size={18}/> เพิ่มมื้อเอง</button>
+          <a className="mobile-chat secondary" aria-label="บันทึกผ่าน ChatGPT" href={nutritionChat}>ChatGPT <ArrowUpRight size={16}/></a></>
           :<button className="secondary" onClick={()=>setTab('Food diary')}><ChevronLeft size={16}/> กลับไปที่มื้ออาหาร</button>}
         {tab!=='My recipes'&&<button className="secondary" onClick={()=>setTab('My recipes')}><BookOpen size={17}/> สูตรอาหาร</button>}
         {tab!=='Pantry'&&<button className="secondary" onClick={()=>setTab('Pantry')}><Package size={17}/> ตู้วัตถุดิบ</button>}
       </div>}
       {tab==='Pantry'&&<Pantry/>}
       {tab==='My recipes'&&<RecipeBuilder key={who} {...{recipes,profiles,who,day}} extraFoods={ingredientFoods} onSave={saveRecipe} onLog={logRecipe}/>}
-      {tab==='Food diary'&&foodOpen&&<MealDialog key={who} {...{loadSharedMenus,recipes,profiles,who,day,food,setFood,error,addFood}}
+      {(tab==='Food diary'||tab==='Dashboard')&&foodOpen&&<MealDialog key={who} {...{loadSharedMenus,recipes,profiles,who,day,food,setFood,error,addFood}}
         history={mealHistory} onIngredientMeal={addIngredientMeal} extraFoods={ingredientFoods} onLog={logRecipe}
         onClose={()=>setFoodOpen(false)} onOpenRecipes={()=>{setFoodOpen(false);setTab('My recipes')}}
         onSuccess={message=>{setMealMessage(message);setFoodOpen(false);setFood(emptyMealDraft())}}/>}
-      {tab==='Food diary'&&<section className="panel"><div className="section-heading"><div><span className="eyebrow">YOUR FOOD JOURNAL</span><h2 className="card-title">A day of nourishment</h2></div><span className="total-badge">{eaten.toLocaleString()} kcal</span></div>
+      {tab==='Food diary'&&<section className="panel diary-panel"><div className="section-heading"><div><span className="eyebrow">YOUR FOOD JOURNAL</span><h2 className="card-title"><span className="diary-full">A day of nourishment</span><span className="diary-short">มื้อที่บันทึก</span></h2></div><span className="total-badge">{eaten.toLocaleString()} kcal</span></div>
         {entries.length?entries.map(x=><div className="entry" key={x.id}><span className="meal-icon meal-1"><Utensils size={20}/></span><div className="entry-description"><b>{x.name}</b><span>{x.meal}{x.portion_amount ? ` · ${x.portion_amount} ${x.portion_unit === 'grams' ? 'g' : 'เสิร์ฟ'}` : ''} · Protein {x.protein}g / Carbs {x.carbs}g / Fat {x.fat}g</span>{x.nutrition_source==='chatgpt_estimate'&&<span className="entry-source">ประมาณจาก ChatGPT</span>}<ExtraNutritionSummary meal={x}/>{!!x.ingredient_items?.length&&<details className="entry-ingredients"><summary>วัตถุดิบ ({x.ingredient_items.length})</summary><ul>{x.ingredient_items.map(item=><li key={item.id}>{item.food.name} ({stateLabels[item.food.state]}) <b>{item.grams} {item.unit||'g'}</b></li>)}</ul></details>}</div><b>{x.calories} <small>kcal</small></b><button className="icon-button" aria-label={`Delete ${x.name}`} onClick={()=>removeFood(x.id)}><X size={17}/></button></div>):<div className="empty-state"><img src="/illustrations/salad-bowl-animated.svg" width="300" height="230" alt=""/><h3>Your first bite starts here.</h3><p>เพิ่มมื้อเองด้านบน หรือเตรียมมื้อผ่าน ChatGPT ได้เลย</p><a className="primary chat-meal-link" href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={16}/></a></div>}
       </section>}
 
@@ -142,4 +157,3 @@ export default function Workspace(props:Props) {
 }
 
 function Brand() {return <span className="brand"><span className="brand-mark"><Flame size={23} strokeWidth={1.8}/></span>daily<span>fuel</span><i>.</i></span>}
-function Avatar({ben=false}:{ben?:boolean}) {return <svg className="avatar" viewBox="0 0 36 36" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="18" fill={ben?'var(--butter-soft)':'var(--blue-soft)'}/><path d="M6 36c0-9 5-14 12-14s12 5 12 14" fill={ben?'var(--blue-deep)':'var(--primary)'}/>{!ben&&<circle cx="20" cy="9" r="6" fill="var(--ink)"/>}<path d="M9 16c-2-14 20-14 18 0v8H9Z" fill="var(--ink)"/><ellipse cx="18" cy="18" rx="7" ry="9" fill="#F0B891"/><path d="M10 15c3 0 8-3 9-6 2 4 5 6 8 6-1-11-17-10-17 0Z" fill="var(--ink)"/><path d="M14 18h1m6 0h1m-6 5q2 2 4 0" stroke="var(--ink)" strokeWidth="1.2" strokeLinecap="round"/></svg>}

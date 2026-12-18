@@ -26,7 +26,7 @@ export default function Home(){
   const onPop=()=>setTabState(tabFromPath(window.location.pathname));window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop);
  },[]);
  useEffect(()=>{if(!selectionReady)return;try{sessionStorage.setItem('dailyfuel:selected-profile',who);sessionStorage.setItem('dailyfuel:selected-day',day)}catch{}},[selectionReady,who,day]);
- const setTab:React.Dispatch<React.SetStateAction<string>>=useCallback(value=>{const next=typeof value==='function'?value(tab):value;const path=tabPaths[next];if(!path)return;if(window.location.pathname!==path)window.history.pushState(null,'',path);setTabState(next)},[tab]);
+ const setTab:React.Dispatch<React.SetStateAction<string>>=useCallback(value=>{const next=typeof value==='function'?value(tab):value;const path=tabPaths[next];if(!path)return;if(window.location.pathname!==path)window.history.pushState(null,'',path);setTabState(next);window.scrollTo(0,0)},[tab]);
  const [entries,setEntries]=useState<Entry[]>([]),[recipes,setRecipes]=useState<Recipe[]>([]),[weights,setWeights]=useState<{id:string;profile_id:string;date:string;weight:number}[]>([]);
  const [pantry,setPantry]=useState<PantryItem[]>([]);
  const [food,setFood]=useState(emptyMealDraft),[weight,setWeight]=useState(0);

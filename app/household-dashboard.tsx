@@ -1,5 +1,6 @@
 'use client';
-import {ArrowUpRight,Check,ChevronDown,Info,Leaf,Scale,Utensils} from 'lucide-react';
+import Avatar from './avatar';
+import {ArrowUpRight,Check,ChevronDown,ChevronRight,Flame,Info,Leaf,Plus,Scale,Utensils} from 'lucide-react';
 import type {Entry,Profile} from '../lib/data';
 import {goalOption,macroOption} from '../lib/nutrition';
 import {householdDay,type HouseholdPerson} from '../lib/household-dashboard';
@@ -7,13 +8,13 @@ import {nutritionNumber as n} from '../lib/nutrition-insights';
 import type {AnalysisRequest,AnalysisResult} from '../lib/nutrition-analysis';
 import NutritionAnalysis from './nutrition-analysis';
 
-type Props={profiles:Profile[];entries:Entry[];date:string;account:string|null;cloud:boolean;weights:{profile_id:string;date:string;weight:number}[];onAnalyze:(args:AnalysisRequest,signal:AbortSignal)=>Promise<AnalysisResult>;openDiary:(person:string)=>void};
+type Props={profiles:Profile[];entries:Entry[];date:string;account:string|null;cloud:boolean;weights:{profile_id:string;date:string;weight:number}[];onAnalyze:(args:AnalysisRequest,signal:AbortSignal)=>Promise<AnalysisResult>;openDiary:(person:string)=>void;addMeal:(person:string)=>void};
 const sourceLabels={label:'จากฉลาก',estimate:'ค่าประมาณจาก ChatGPT',provided:'ตัวเลขที่ให้มา',manual:'กรอกเอง'};
 const mealLabels:Record<string,string>={Breakfast:'เช้า',Lunch:'กลางวัน',Dinner:'เย็น',Snack:'ของว่าง'};
-export default function HouseholdDashboard({profiles,entries,date,account,cloud,weights,onAnalyze,openDiary}:Props){
+export default function HouseholdDashboard({profiles,entries,date,account,cloud,weights,onAnalyze,openDiary,addMeal}:Props){
  const people=householdDay(profiles,entries,date);
  return <div className="dashboard-content household-dashboard">
-  <div className="household-grid">{people.map(person=><PersonSnapshot key={person.profile.id} person={person} weights={weights}/>)}</div>
+  <div className="household-grid">{people.map(person=><PersonSnapshot key={person.profile.id} person={person} weights={weights} openDiary={openDiary} addMeal={addMeal}/>)}</div>
   <section className="household-coverage" aria-labelledby="coverage-title">
    <div className="household-section-heading"><div><span className="eyebrow">A CLEARER LITTLE PICTURE</span><h2 id="coverage-title">ตัวเลขนี้ ครบแค่ไหนแล้ว?</h2><p>ความครบของค่าโภชนาการในรายการที่บันทึก · ไม่ได้ยืนยันว่าบันทึกครบทั้งวัน</p></div><img src="/illustrations/salad-bowl-animated.svg" width="300" height="230" alt=""/></div>
    <div className="household-grid">{people.map(person=><PersonCoverage key={person.profile.id} person={person}/>)}</div>
@@ -27,17 +28,22 @@ export default function HouseholdDashboard({profiles,entries,date,account,cloud,
  </div>;
 }
 
-function PersonSnapshot({person,weights}:{person:HouseholdPerson;weights:Props['weights']}){
+function PersonSnapshot({person,weights,openDiary,addMeal}:{person:HouseholdPerson}&Pick<Props,'weights'|'openDiary'|'addMeal'>){
  const {profile,entries,totals,goal,macros}=person;
  const progress=Math.min(100,Math.max(0,totals.calories/Math.max(1,goal)*100));
  const latest=weights.filter(weight=>weight.profile_id===profile.id).sort((a,b)=>b.date.localeCompare(a.date))[0];
  const plan=macroOption(profile.macro_plan);
  return <section className={`person-snapshot person-${profile.id}`} aria-labelledby={`snapshot-${profile.id}`}>
-  <header><div><span className="eyebrow">YOUR DAILY NOURISHMENT</span><h2 id={`snapshot-${profile.id}`}>{profile.name}<span>.</span></h2><p>{goalOption(profile.goal).description} · {plan.label}</p></div><span className="person-meal-count">{entries.length} รายการ</span></header>
-  <div className="person-nutrition"><div className="person-energy-ring" role="img" aria-label={`${profile.name} บันทึกพลังงาน ${n(totals.calories)} จากเป้าหมาย ${n(goal)} kcal`}><svg viewBox="0 0 160 160" aria-hidden="true"><circle className="person-ring-track" cx="80" cy="80" r="68"/><circle className="person-ring-value" cx="80" cy="80" r="68" strokeDasharray={`${progress*4.2726} 427.26`}/></svg><div><span>พลังงานที่บันทึก</span><strong>{entries.length?n(totals.calories):'—'}</strong><small>เป้าหมาย {n(goal)} kcal</small></div></div>
+  <header><span className="snapshot-avatar"><Avatar ben={profile.id==='ben'}/></span><div><span className="eyebrow">YOUR DAILY NOURISHMENT</span><h2 id={`snapshot-${profile.id}`}>{profile.name}<span>.</span></h2><p>{goalOption(profile.goal).description}<span className="plan-full"> · {plan.label}</span><span className="plan-short"><span className="plan-separator"> · </span>{plan.description}</span></p></div><span className="person-meal-count">{entries.length} รายการ</span>
+    <div className="snapshot-actions">
+      <button className="snapshot-diary" aria-label={`ดูบันทึกอาหารของ${profile.name} ${entries.length} รายการ`} onClick={()=>openDiary(profile.id)}>{entries.length} รายการ<ChevronRight size={15}/></button>
+      <button className="snapshot-add" aria-label={`เพิ่มมื้อให้${profile.name}`} onClick={()=>addMeal(profile.id)}><Plus size={20}/></button>
+    </div>
+  </header>
+  <div className="person-nutrition"><div className="person-energy-ring" role="img" aria-label={`${profile.name} บันทึกพลังงาน ${n(totals.calories)} จากเป้าหมาย ${n(goal)} kcal`}><svg viewBox="0 0 160 160" aria-hidden="true"><circle className="person-ring-track" cx="80" cy="80" r="68"/>{progress>0&&<circle className="person-ring-value" cx="80" cy="80" r="68" strokeDasharray={`${progress*4.2726} 427.26`}/>}</svg><div><Flame className="snapshot-flame" size={18} aria-hidden="true"/><span>พลังงานที่บันทึก</span><strong>{entries.length?n(totals.calories):'—'}</strong><small><span className="target-prefix">เป้าหมาย </span><span className="target-divider" aria-hidden="true">/ </span>{n(goal)} kcal</small></div></div>
    <div className="person-macros">{(['protein','carbs','fat'] as const).map(key=><div key={key} className={`person-macro ${key}`}><div><span>{{protein:'โปรตีน',carbs:'คาร์บ',fat:'ไขมัน'}[key]}</span><b>{entries.length?n(totals[key]):'—'} <small>/ {n(macros[key])} g</small></b></div><div className="person-macro-track" role="progressbar" aria-label={`${profile.name} · ${{protein:'โปรตีน',carbs:'คาร์บ',fat:'ไขมัน'}[key]}`} aria-valuemin={0} aria-valuemax={Math.max(macros[key],totals[key])} aria-valuenow={entries.length?totals[key]:undefined} aria-valuetext={!entries.length?'ยังไม่มีรายการที่บันทึก':`${n(totals[key])} จาก ${n(macros[key])} g`}><span style={{width:`${Math.min(100,totals[key]/Math.max(1,macros[key])*100)}%`}}/></div></div>)}</div>
   </div>
-  <div className="person-snapshot-bottom"><span><Leaf size={15}/>{!entries.length?'ยังไม่มีข้อมูลในวันที่เลือก':totals.calories>goal?`สูงกว่าแผน ${n(totals.calories-goal)} kcal`:`ยอดที่บันทึกห่างจากเป้า ${n(goal-totals.calories)} kcal`}</span><span><Scale size={15}/>{n(latest?.weight??profile.weight)} kg <small>{latest?`ล่าสุด ${latest.date}`:'จากโปรไฟล์'}</small></span></div>
+  <div className="person-snapshot-bottom"><span><Leaf size={15}/>{!entries.length?'ยังไม่มีข้อมูลในวันที่เลือก':totals.calories>goal?`สูงกว่าแผน ${n(totals.calories-goal)} kcal`:`ยอดที่บันทึกห่างจากเป้า ${n(goal-totals.calories)} kcal`}</span><span className="snapshot-weight"><Scale size={15}/>{n(latest?.weight??profile.weight)} kg <small>{latest?`ล่าสุด ${latest.date}`:'จากโปรไฟล์'}</small></span></div>
  </section>;
 }
 

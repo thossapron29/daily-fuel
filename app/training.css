@@ -1,13 +1,3 @@
-@media (max-width: 650px) {
-  .shell .topbar > nav {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 2px;
-  }
-  .shell .topbar > nav button {
-    font-size: 10px;
-    padding-inline: 1px;
-  }
-}
 .training {
   --gap: clamp(14px, 2vw, 24px);
   font-variant-numeric: tabular-nums;

@@ -1,0 +1,281 @@
+.nav-compact,.mobile-title,.mobile-week,.mobile-chat,.food-tools .mobile-chat,.short-date,.snapshot-avatar,.snapshot-actions,.snapshot-flame,.plan-short,.person-energy-ring .target-divider,.diary-short {display:none}
+
+/* One navigation tree for the desktop header and the compact app dock. */
+@media (max-width: 1024px) {
+  html:has(.shell) {
+    --dock-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    --dock-clearance: calc(86px + var(--dock-bottom));
+    --app-gutter: clamp(14px, 4.2vw, 28px);
+    --left-edge: max(var(--app-gutter),env(safe-area-inset-left, 0px));
+    --right-edge: max(var(--app-gutter),env(safe-area-inset-right, 0px));
+    scroll-padding-bottom: var(--dock-clearance);
+  }
+  .shell {
+    --line: #e5e6e8;
+    --track: #edf0f5;
+    --paper: #fff;
+    --surface-shadow: 0 2px 5px #17294e04,0 8px 22px #17294e06;
+    --card-padding: clamp(16px,4.4vw,24px);
+    --section-gap: 14px;
+    min-height: 100dvh;
+    background:linear-gradient(180deg,var(--butter-soft) 0%,#fff8e5 136px,#f6f7fa 365px);
+  }
+  .shell .topbar {
+    background: transparent;
+    position: static;
+    min-height: 0;
+    padding: calc(10px + env(safe-area-inset-top,0px)) var(--right-edge) 6px var(--left-edge);
+    border: 0;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .topbar .brand-button { min-height:44px;display:flex;align-items:center; }
+  .topbar .brand { font-size:22px;letter-spacing:-1.3px; }
+  .topbar .brand-mark { width:29px;height:33px;border-radius:15px 15px 15px 5px;margin-right:7px; }
+  .topbar .brand-mark svg {width:19px;}
+  .topbar .household-people,.topbar .top-divider { display: none; }
+  .topbar .top-actions {gap:8px;min-width:0;}
+  .top-actions .settings-button {order:2;background:#ffffffa8;color:var(--ink);height:44px;width:44px;flex-shrink:0;}
+  .top-actions .settings-button.active {background:var(--ink);color:var(--paper)}
+  .mobile-chat {display:flex;align-items:center;gap:6px;min-height:44px;padding-inline:10px;color:var(--blue-deep);font-size:13px;font-weight:750;text-decoration:none;}
+  .topbar .profile-switch {min-width:0;background:#ffffff8a;border-radius:28px;gap:0;padding:2px;}
+  .topbar .profile-switch button {min-width:44px;min-height:44px;justify-content:center;padding:5px;gap:6px;}
+  .topbar .profile-switch button.chosen {box-shadow:0 2px 6px #55432010;padding-right:12px;}
+  .topbar .profile-switch button>.avatar {width:30px;height:30px}
+  .profile-switch button>svg:not(.avatar){display:none}
+  .topbar .profile-switch button>span {max-width:clamp(40px,14vw,96px);font-size:13px;}
+  .shell .topbar .app-navigation {
+    box-sizing:border-box;
+    position:fixed;
+    z-index:100;
+    inset:auto var(--right-edge) var(--dock-bottom) var(--left-edge);
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    width:auto;
+    max-width:500px;
+    margin-inline:auto;
+    align-items:stretch;
+    padding:6px;
+    gap:1px;
+    border-radius:29px;
+    background:#1c2b46;
+    box-shadow:0 8px 24px #13274633,0 2px 4px #13274612;
+  }
+  .shell:has(.app-navigation:not([data-keyboard]))::after {
+    content:""; position:fixed; inset:auto 0 0; z-index:90; pointer-events:none;
+    height:var(--dock-clearance);
+    background:linear-gradient(transparent, #f6f7faed 64%, #f6f7fa);
+  }
+  .shell .topbar .app-navigation[data-keyboard] {display:none}
+  .shell .topbar .app-navigation button {
+    min-width:0;
+    line-height:1.2;
+    padding:7px 0;
+    min-height:56px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    border-radius:23px;
+    font-size:clamp(10px,2.85vw,12px);
+    font-weight:600;
+    color:#e0e6f1;
+    background:transparent;
+  }
+  .topbar .app-navigation .nav-compact {display:block}
+  .topbar .app-navigation .nav-full {display:none}
+  .shell .topbar .app-navigation button svg {width:22px;height:22px;stroke-width:1.9}
+  .shell .topbar .app-navigation button:focus-visible {outline:2px solid white;outline-offset:1px}
+  .shell .topbar .app-navigation button:active {background:#344663}
+  .shell .topbar .app-navigation button.selected {background:var(--butter);color:#172744;font-weight:800}
+  .shell .topbar .app-navigation button.selected svg {stroke-width:2.3}
+  .shell .content {padding:10px var(--right-edge) var(--dock-clearance) var(--left-edge);width:100%}
+  .shell footer {margin-top:22px;padding:12px 0 0;justify-content:center;font-size:12px}
+  .shell footer>.brand,.shell footer>span{display:none}
+  .shell footer>div {display:flex;align-items:center;gap:8px;}
+  .shell footer button {min-height:44px}
+  .nutrition-toast {bottom:var(--dock-clearance)}
+  .shell :is(input,textarea,select,button,summary) {scroll-margin-block:12px;}
+  .page-heading>.desktop-heading,.page-heading.dated-heading,.day-toolbar .full-date,.day-toolbar .day-note{display:none}
+  .mobile-title,.day-toolbar .short-date{display:block}
+  .content .page-heading {margin-bottom:18px;}
+  .content h1.mobile-title {margin:0;color:var(--ink);letter-spacing:-.035em;line-height:1.35;font-size:clamp(25px,6.8vw,32px);font-weight:800;}
+  .content .day-toolbar {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px;margin:0 0 14px}
+  .day-toolbar .day-picker {gap:0;display:flex;align-items:center;margin-inline-end:-8px;background:transparent;}
+  .day-toolbar .date-label {padding:0 4px;gap:6px;min-height:44px;line-height:1.4;font-size:14px;}
+  .day-toolbar .date-label svg {color:var(--ink);width:17px;height:17px;}
+  .day-toolbar .day-picker .icon-button{color:var(--ink);}
+  .mobile-week {display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(2px,1.5vw,10px);margin:-6px 0 16px;}
+  .mobile-week button {background:transparent;display:grid;justify-items:center;align-content:center;gap:4px;position:relative;min-width:0;min-height:62px;border-radius:19px;line-height:1.2;padding:5px 0;color:var(--ink);}
+  .mobile-week span {font-size:12px;color:var(--muted);font-weight:600}
+  .mobile-week b {font-size:17px;letter-spacing:-.04em;font-weight:750;font-variant-numeric:tabular-nums}
+  .mobile-week button[aria-current]:not([aria-pressed=true])::after {content:"";position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--primary)}
+  .mobile-week button[aria-pressed=true] {color:white;background:var(--primary);box-shadow:0 5px 12px #34569922}
+  .mobile-week button[aria-pressed=true] span {color:white}
+  .mobile-week button:active {background:var(--blue-soft)}
+  .shell .panel,.household-dashboard :is(.person-snapshot,.household-journal,.person-coverage,.daily-analysis-card),.overview-layout :is(.overview-main,.overview-selected,.overview-summary) {
+    border:1px solid #182e530b;border-radius:24px;
+    box-shadow:var(--surface-shadow)
+  }
+  .shell .textbutton,.shell .primary,.shell .secondary {min-height:44px}
+  .shell input:not([type=checkbox],[type=radio]),.shell textarea,.shell select {font-size:16px}
+  .content .person-snapshot {padding:14px var(--card-padding);}
+  .person-snapshot .plan-full,.person-energy-ring small .target-prefix {display:none}
+  .person-snapshot .plan-short,.person-energy-ring small .target-divider {display:inline}
+  .person-snapshot > header {gap:10px;}
+  .person-snapshot > header > div:first-of-type {flex:1}
+  .snapshot-avatar {display:block;flex:none}
+  .snapshot-avatar .avatar {height:42px;width:42px}
+  .person-snapshot header .eyebrow,.person-snapshot header .person-meal-count,.person-snapshot h2>span {display:none}
+  .person-snapshot header p{font-size:11px;line-height:1.45;margin-top:2px;}
+  .person-snapshot header h2 {font-size:20px;line-height:1.25;margin:0;}
+  .snapshot-actions {display:flex;align-items:center;gap:3px;flex-shrink:0;}
+  .snapshot-actions button {display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+  .snapshot-diary {color:var(--muted);background:transparent;padding:0 2px;gap:2px;font-weight:600;font-size:12px}
+  .snapshot-add {width:44px;border-radius:50%;background:var(--blue-soft);color:var(--primary)}
+  .person-ben .snapshot-add {background:var(--butter-soft);color:var(--ink)}
+  .snapshot-add:active {background:var(--ink);color:white}
+  .person-nutrition {grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:clamp(12px,4vw,20px);padding:10px 0}
+  .person-energy-ring {width:min(100%,154px)}
+  .person-energy-ring>svg {stroke-width:11px;}
+  .person-energy-ring>div {padding:11%;gap:3px;}
+  .person-energy-ring>div>span {display:none;}
+  .person-energy-ring .snapshot-flame {display:block;color:var(--primary);fill:var(--primary);stroke-width:1.3}
+  .person-energy-ring strong {font-size:clamp(23px,6.3vw,32px);line-height:1.12;letter-spacing:-.05em;}
+  .person-energy-ring small,.person-energy-ring small span {font-size:10px;line-height:1.45}
+  .person-energy-ring small .target-divider {font-size:11px}
+  .person-macros {gap:14px}
+  .person-macro>div:first-child {gap:0 4px;font-size:12px;line-height:1.3;align-items:baseline}
+  .person-macro b {font-size:14px}
+  .person-macro b small {font-size:11px}
+  .person-macro-track {height:7px;margin-top:6px}
+  .person-snapshot-bottom {display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;padding-top:12px;}
+  .person-snapshot-bottom>span {font-size:11px;gap:5px}
+  .person-snapshot-bottom>.snapshot-weight {font-weight:700;color:var(--ink)}
+  .person-snapshot-bottom small {font-size:10px;}
+  .household-section-heading {margin-bottom:12px}
+  .household-section-heading .eyebrow {display:none}
+  .household-section-heading h2 {font-size:21px}
+  .household-section-heading p {font-size:13px}
+}
+
+@media(max-width:1024px) {
+  .shell .food-tools {
+    display:grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap:6px 10px;
+    margin-bottom:10px;
+  }
+  .shell .food-tools .mobile-chat {display:inline-flex;}
+  .shell .food-tools>* {justify-content:center;min-width:0;padding:10px;font-size:14px}
+  .food-tools:has(.mobile-chat) button.secondary {background:transparent;color:var(--ink);font-weight:650}
+  .food-tools:not(:has(.mobile-chat))>button:first-child{grid-column:1/-1}
+  .diary-panel .eyebrow,.diary-full,.weight-panel .eyebrow,.weight-profile-hint {display:none;}
+  .diary-short {display:inline;}
+  .diary-panel .card-title,.weight-panel .card-title {font-size:19px;}
+  .diary-panel .section-heading {margin:0}
+  .diary-panel .entry {display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:6px;align-items:center;padding:10px 0;}
+  .diary-panel .meal-icon {display:none}
+  .diary-panel .entry-description {display:contents}
+  .diary-panel .entry-description>b {grid-column:1;grid-row:1;overflow-wrap:anywhere;font-size:16px;}
+  .diary-panel .entry>b {grid-column:2;grid-row:1;color:var(--primary)}
+  .diary-panel .entry>button {grid-column:3;grid-row:1;}
+  .diary-panel .entry-description>:not(b) {grid-column:1/-1;min-width:0;font-size:13px;}
+  .diary-panel .entry-extra-nutrition {margin:2px 0}
+  .diary-panel .entry-extra-nutrition summary {min-height:38px;line-height:1.6;padding:7px 0}
+  .diary-panel .entry-extra-nutrition dl {margin:0;display:grid;grid-template-columns:repeat(3,1fr);background:#f6f7fa;padding:12px;gap:5px;border-radius:14px;}
+  .diary-panel .entry-extra-nutrition dl>div {display:block;font-size:12px}
+  .diary-panel .entry-extra-nutrition dd {margin:0;overflow-wrap:anywhere;}
+  .diary-panel .entry:last-child {border:0;padding-bottom:0}
+  .weight-panel .weight-form {margin-top:12px;}
+  .overview-layout {gap:14px;margin-top:0}
+  .overview-top>div:first-child,.overview-period>div>span,.overview-side .eyebrow {display:none}
+  .overview-main .overview-segment {display:grid;grid-template-columns:1fr 1fr;width:100%;background:#f2f4f8;}
+  .overview-main .overview-period {margin:10px 0 12px;gap:4px;}
+  .overview-main .overview-period h3 {font-size:17px;margin:0}
+  .overview-layout .overview-calendar {background:#fffae9}
+  .overview-main .overview-arrows{gap:4px;}
+  .overview-layout .overview-side{gap:14px}
+  .overview-summary h3,.overview-selected h3{margin-top:0}
+  .training .train-choices.train-tabs {
+    display:flex; max-width:100%; overflow-x:auto; flex-wrap:nowrap;
+    border-bottom:1px solid #23324e20; margin:0 0 15px; gap:4px; padding:0;
+  }
+  .training .train-tabs button {
+    flex:1 0 auto; border-radius:0; border:0;
+    background:transparent;color:var(--muted);
+    padding:8px 5px; font-size:14px; min-height:44px;
+  }
+  .training .train-tabs button:focus-visible {outline-offset:-3px;}
+  .training .train-choices.train-tabs button[aria-pressed=true] {
+    color:var(--blue-deep);background:transparent;box-shadow:inset 0 -3px var(--primary);font-weight:800;
+  }
+  .train-live .train-side {margin-bottom:0;}
+  .shell .training .train-clock {top:max(8px,env(safe-area-inset-top,0px));}
+  .training .train-sets input {scroll-margin-top:calc(76px + env(safe-area-inset-top,0px));}
+  .training .train-stack>div>.eyebrow:not(.train-live .eyebrow){display:none}
+  .training .train-stack h2{font-size:21px;}
+  .training .train-intro h2 {font-size:26px;}
+  .training .train-live .train-demo h2 {font-size:19px;}
+  .shell .food-dialog {border-radius:26px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+
+@media(max-width:650px) {
+  .shell .topbar .app-navigation {inset-inline-start:max(12px,env(safe-area-inset-left));inset-inline-end:max(12px,env(safe-area-inset-right))}
+  .shell .training .train-tabs button {font-size:13px}
+  .shell .person-snapshot-bottom {padding-top:10px}
+  .mobile-week {margin-bottom:14px}
+  .shell .overview-main,.shell .overview-selected,.shell .overview-summary {padding:16px;}
+  .shell .food-dialog {margin:auto auto 0;width:100%;max-width:100%;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));}
+  .food-dialog .dialog-header .eyebrow {display:none;}
+  .food-dialog .dialog-header h2 {font-size:23px}
+  .food-dialog::backdrop {background:#14254466}
+}
+
+@media(max-width:365px) {
+  .topbar .brand {font-size:19px}
+  .topbar .brand-mark {width:26px;height:30px;margin-right:5px;}
+  .topbar .top-actions {gap:3px}
+  .mobile-chat {padding-inline:4px}
+  .topbar .profile-switch button.chosen {padding:4px;}
+  .topbar .profile-switch button>span {display:none}
+  .topbar .profile-switch button.chosen {background:var(--paper);border-color:var(--primary);}
+  .content h1.mobile-title {font-size:22px}
+  .day-toolbar .date-label {padding:0;font-size:13px;}
+  .day-toolbar .date-label svg {display:none}
+  .snapshot-avatar .avatar {height:34px;width:34px}
+  .person-snapshot>header {gap:6px}
+  .snapshot-actions {gap:2px}
+  .snapshot-diary {font-size:11px}
+  .person-snapshot .plan-short {display:block;line-height:1.4}
+  .person-snapshot .plan-short .plan-separator {display:none}
+  .person-energy-ring .snapshot-flame {width:15px;height:15px;}
+  .person-energy-ring strong {font-size:20px}
+  .person-macros {gap:10px}
+  .person-macro b {font-size:13px}
+  .person-snapshot-bottom>span {font-size:10px}
+  .train-choices.train-tabs {gap:1px}
+  .shell .training .train-tabs button {font-size:12px;padding-inline:3px}
+  .diary-panel .entry-extra-nutrition dl>div {font-size:11px}
+  .overview-main .overview-period h3 {font-size:15px;}
+}
+@media(max-height:500px) and (min-width:550px) and (max-width:1024px) {
+  html:has(.shell) {--dock-bottom:max(5px,env(safe-area-inset-bottom));--dock-clearance:calc(64px + var(--dock-bottom))}
+  .shell .topbar .app-navigation {padding:4px;max-width:580px}
+  .shell .topbar .app-navigation button {min-height:44px;flex-direction:row;font-size:11px;}
+  .shell .topbar .app-navigation button svg {width:18px;height:18px}
+}
+
+/* On shorter phones, leave space for both summaries and the home indicator. */
+@media (max-width: 520px) and (max-height: 860px) {
+  .shell .topbar {
+    padding-block: max(8px,env(safe-area-inset-top,0px)) 4px;
+  }
+  .shell .content {padding-top:4px}
+  .mobile-week {margin-top:-8px;margin-bottom:12px}
+  .mobile-week button {min-height:54px;gap:3px;border-radius:17px}
+  .person-energy-ring {width:min(100%,124px)}
+  .person-nutrition {padding-block:8px}
+  .person-macros {gap:11px}
+}
