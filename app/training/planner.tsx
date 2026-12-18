@@ -191,7 +191,7 @@ function ItemEditor({
     </div>
   );
 }
-export function PlanSummary({ plan }: { plan: Plan }) {
+export function PlanSummary({ plan, evidence }: { plan: Plan; evidence?: PlanResult['evidence'] }) {
   return (
     <ol className="train-list">
       {plan.items.map((item, i) => (
@@ -199,6 +199,7 @@ export function PlanSummary({ plan }: { plan: Plan }) {
           <strong>{exercise(item.options[0].exercise).name}</strong>
           <p>{targets(item)}</p>
           <small>{kgLabel(item.options[0])}</small>
+          {evidence && <ExerciseEvidence id={item.options[0].exercise} evidence={evidence} />}
           {item.note && <p>{item.note}</p>}
           {item.options.length > 1 && (
             <details className="plan-alternatives">
@@ -213,6 +214,29 @@ export function PlanSummary({ plan }: { plan: Plan }) {
         </li>
       ))}
     </ol>
+  );
+}
+function ExerciseEvidence({
+  id,
+  evidence,
+}: {
+  id: string;
+  evidence: NonNullable<PlanResult['evidence']>;
+}) {
+  const ref = evidence.byExercise[id];
+  if (!ref)
+    return <small className="plan-source">เลือกจากอุปกรณ์และรูปแบบการฝึก ยังไม่มีประวัติตรงท่า</small>;
+  const date = new Date(ref.on + 'T12:00:00').toLocaleDateString('th-TH', { dateStyle: 'medium' });
+  return (
+    <small className="plan-source">
+      {ref.source === 'pt'
+        ? 'สมุด PT หน้า ' + ref.page
+        : ref.source === 'strength'
+          ? 'ประวัตินำเข้า'
+          : 'ในแอป'}{' '}
+      · {date} · {ref.sets} เซ็ต · {ref.reps.join('/')} ครั้ง
+      {ref.perSideMinimum && ' (ข้างที่ทำน้อยกว่าในแต่ละเซ็ต)'}
+    </small>
   );
 }
 export function Planner({
@@ -404,14 +428,26 @@ export function Planner({
                 <p>
                   {suggestion.historyCount
                     ? 'ใช้ประวัติฝึก ' + suggestion.historyCount + ' ครั้งล่าสุดในช่วง 28 วัน'
-                    : 'ยังไม่มีประวัติในช่วง 28 วัน ใช้เป้าหมายและอุปกรณ์จากโปรไฟล์'}
+                    : 'ยังไม่มีผลฝึกที่ตรงท่าในช่วง 28 วัน'}
                 </p>
+                {suggestion.evidence && (
+                  <small>
+                    มีบันทึกที่ใช้ได้ {suggestion.evidence.days} วัน รวมสมุด PT{' '}
+                    {suggestion.evidence.sources.pt} วัน · คาร์ดิโอ 28 วัน ประมาณ{' '}
+                    {suggestion.evidence.cardioMinutes} นาที · งด {suggestion.evidence.excluded} ท่า
+                    {suggestion.evidence.bodyUsed
+                      ? ' · ใช้แนวโน้ม InBody'
+                      : suggestion.evidence.bodyRequested
+                        ? ' · ยังไม่มีผล InBody ที่เทียบกันได้ จึงไม่ได้ใช้'
+                        : ''}
+                  </small>
+                )}
                 <small>
                   ตรวจท่าและเครื่องก่อนเริ่ม น้ำหนักอ้างอิงมาจากเซ็ตที่เคยทำ หากไม่มีค่าให้ระบุเมื่อฝึก
                 </small>
               </div>
             )}
-            <PlanSummary plan={plan} />
+            <PlanSummary plan={plan} evidence={suggestion?.evidence} />
           </div>
         ) : (
           <>

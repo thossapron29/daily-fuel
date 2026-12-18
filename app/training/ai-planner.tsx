@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock3, Sparkles, LoaderCircle, PencilLine } from 'lucide-react';
-import { splits, type Split } from '../../lib/training/catalog';
+import { exercises, splits, type Split } from '../../lib/training/catalog';
 import type { FitnessVersion } from '../../lib/training/profile';
 import type { PlanRequest, PlanResult } from '../../lib/training/generation';
 import { checkPlan } from '../../lib/training/plans';
@@ -17,7 +17,8 @@ type Props = {
 export default function AiPlanner({ scope, fitness, name, busy, onManual, onPlan }: Props) {
   const [split, chooseSplit] = useState<Split>(fitness.data.split);
   const [time, setTime] = useState(String(Math.max(10, Math.min(180, fitness.data.minutes))));
-  const [light, setLight] = useState(false);
+  const [readiness, chooseReadiness] = useState<PlanRequest['readiness']>('normal');
+  const [includeBody, toggleBody] = useState(false);
   const [error, fail] = useState('');
   const [loading, setLoading] = useState(false);
   const active = useRef<AbortController | null>(null);
@@ -52,7 +53,8 @@ export default function AiPlanner({ scope, fitness, name, busy, onManual, onPlan
         fitnessId: fitness.id,
         minutes: Number(time),
         split,
-        readiness: light ? 'light' : 'normal',
+        readiness,
+        ...(includeBody ? { includeBody: true } : {}),
       };
       if (controller.signal.aborted) return;
       const response = await fetch('/api/training-plan', {
@@ -133,14 +135,42 @@ export default function AiPlanner({ scope, fitness, name, busy, onManual, onPlan
           </label>
         </div>
         <div className="ai-intensity" role="group" aria-label="ความพร้อมวันนี้">
-          <button type="button" aria-pressed={!light} onClick={() => setLight(false)}>
-            ฝึกปกติ
-          </button>
-          <button type="button" aria-pressed={light} onClick={() => setLight(true)}>
-            วันนี้ขอเบา ๆ
-          </button>
+          {(['fresh', 'normal', 'light'] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={readiness === key}
+              onClick={() => chooseReadiness(key)}
+            >
+              {{ fresh: 'สดชื่น', normal: 'ฝึกปกติ', light: 'วันนี้ขอเบา ๆ' }[key]}
+            </button>
+          ))}
         </div>
       </fieldset>
+      <div className="ai-context">
+        <strong>ข้อมูลที่ใช้จัดแผน</strong>
+        <p>ประวัติในแอปและสมุด PT ที่นำเข้า · ผลจริงช่วง 28 วัน · คาร์ดิโอ · ข้อจำกัดของ{name}</p>
+        {profile.combined && ['Push', 'Pull'].includes(split) && (
+          <small>รูปแบบของคุณรวมท่าขาในวัน {split}</small>
+        )}
+        {!!profile.historyBlocks?.length && (
+          <small>
+            งดตามประวัติ ·{' '}
+            {profile.historyBlocks
+              .map((id) => exercises.find((x) => x.id === id)?.name ?? id)
+              .join(' และ ')}
+          </small>
+        )}
+        <label className="train-check">
+          <input
+            type="checkbox"
+            checked={includeBody}
+            disabled={loading || busy}
+            onChange={(e) => toggleBody(e.target.checked)}
+          />
+          ใช้แนวโน้ม InBody หากมีข้อมูลเทียบได้
+        </label>
+      </div>
       <div className="ai-plan-actions">
         <button className="primary" type="submit" disabled={loading || busy || !scope.db}>
           {loading ? (
@@ -170,17 +200,14 @@ export default function AiPlanner({ scope, fitness, name, busy, onManual, onPlan
       {error && <p role="alert">{error}</p>}
       {scope.db ? (
         <small>
-          ส่งเป้าหมาย ประสบการณ์ ความพร้อม ท่าที่ใช้ได้ และสรุปการฝึกให้ OpenAI เมื่อกดสร้างแผน
-          ตรวจและแก้ไขได้ก่อนบันทึก
+          เมื่อกดสร้างแผน จะส่งเป้าหมาย ประสบการณ์ ความพร้อม ท่าที่ใช้ได้ และสรุปการฝึกให้ OpenAI
+          {includeBody ? ' รวมถึงสรุปการเปลี่ยนแปลง InBody หากเทียบได้' : ''} ไม่ส่งเอกสาร ความดัน
+          หรือบันทึกอาการเจ็บ
         </small>
       ) : (
         <small>โหมดสาธิตจัดแผนเองได้ เข้าสู่ระบบเพื่อใช้ AI</small>
       )}
-      {profile.health && (
-        <small>
-          ตรวจข้อควรระวังในโปรไฟล์ และเลือกท่าที่งดก่อนสร้างแผน ข้อความสุขภาพจะไม่ถูกส่งให้ AI
-        </small>
-      )}
+      {profile.health && <small>ตรวจข้อควรระวังและเลือกท่าที่ต้องงดในโปรไฟล์ก่อนสร้างแผน</small>}
     </form>
   );
 }

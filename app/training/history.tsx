@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ImportedHistory } from './imported-history';
 import { Check, History as HistoryIcon } from 'lucide-react';
 import { exercise } from '../../lib/training/catalog';
 import { clockText, type Session, type Workout } from '../../lib/training/session';
@@ -196,7 +197,7 @@ export function History({
       <span className="eyebrow">
         <HistoryIcon size={16} /> WORKOUT HISTORY
       </span>
-      {rows.length === 0 && <p>ยังไม่มีการฝึกที่จบแล้ว</p>}
+      {rows.length === 0 && <small>ยังไม่มีเซสชันที่จบผ่านหน้าเล่นสด</small>}
       <div className="train-grid">
         {rows.map((row) => (
           <RecordCard key={row.id} row={row} />
@@ -224,6 +225,7 @@ export function History({
           ดูประวัติเพิ่ม
         </button>
       )}
+      <ImportedHistory key={scope.person} scope={scope} />
     </div>
   );
 }

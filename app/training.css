@@ -106,6 +106,7 @@
   flex-wrap: wrap;
 }
 .train-check {
+  flex-direction: row;
   min-height: 44px;
 }
 .train-check input {
@@ -538,7 +539,7 @@
 }
 .ai-intensity {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 4px;
   background: #edf1f8;
   border-radius: 16px;
@@ -627,4 +628,76 @@
   color: var(--blue-deep);
   font-weight: 650;
   margin: 4px 0;
+}
+
+.ai-context {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border-radius: 15px;
+  border: 1px solid var(--line);
+}
+.training .ai-context .train-check {
+  font-size: 13px;
+  flex-wrap: nowrap;
+}
+.ai-context .train-check input {
+  flex: none;
+}
+.training .ai-context p {
+  font-size: 13px;
+}
+.training .train-list > li > .plan-source {
+  font-weight: 500;
+  color: var(--muted);
+}
+.training .archive summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 0;
+  color: var(--ink);
+}
+.archive summary::-webkit-details-marker {
+  display: none;
+}
+.archive summary svg {
+  flex: none;
+  color: var(--primary);
+}
+.archive details[open] summary svg {
+  transform: rotate(90deg);
+}
+.archive details[open] {
+  padding-bottom: 18px;
+}
+.archive .record-move {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--blue-soft);
+  margin-top: 10px;
+}
+.archive dl {
+  margin: 10px 0 0;
+}
+.archive dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.archive dd {
+  font-weight: 700;
+  margin: 0;
+  text-align: right;
+}
+@media (max-width: 490px) {
+  .ai-intensity button {
+    font-size: 13px;
+    padding: 6px 3px;
+  }
 }

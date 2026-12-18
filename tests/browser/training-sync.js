@@ -26,6 +26,55 @@ async (page) => {
     entries: [],
     weights: [],
     import_receipts: [],
+    fitness_history: [
+      {
+        owner_id: owner,
+        profile_id: people[0].id,
+        kind: 'pt',
+        source_key: 'synthetic-book',
+        source_page: 8,
+        verification: 'transcribed',
+        observed_on: '2024-04-02',
+        local_time: '12:34',
+        payload: {
+          name: 'Sample Push',
+          exercises: [
+            {
+              name: 'Sample press',
+              exercise_id: 'chest',
+              weight_convention: 'total',
+              status: 'transcribed',
+              sets: [{ weight_kg: 12, reps: 7 }],
+            },
+          ],
+        },
+      },
+      {
+        owner_id: owner,
+        profile_id: people[1].id,
+        kind: 'pt',
+        source_key: 'synthetic-other',
+        source_page: 6,
+        verification: 'attendance',
+        observed_on: '2024-03-12',
+        payload: { name: 'Other profile', exercises: [] },
+      },
+      {
+        owner_id: owner,
+        profile_id: people[0].id,
+        kind: 'inbody',
+        source_key: 'synthetic-device',
+        verification: 'logged',
+        observed_on: '2024-03-19',
+        payload: {
+          device: 'Example',
+          weight_kg: 63,
+          muscle_kg: 25,
+          fat_pct: 23,
+          fields: { test: 'demo column' },
+        },
+      },
+    ],
     fitness_profile_versions: [],
     workout_plans: [],
     workout_sessions: [],
@@ -105,6 +154,16 @@ async (page) => {
     await click('Sign in')
     await p.getByLabel('เป้าหมายการฝึก').fill('ฝึกกล้ามเนื้อ')
     await click('บันทึกโปรไฟล์ฝึก')
+    await click('ประวัติ')
+    await see('ประวัตินำเข้า')
+    await p.getByText('Sample Push', { exact: false }).click()
+    await see('Sample press')
+    if (await p.getByText('Other profile', { exact: false }).count())
+      throw Error('History profile mismatch')
+    await p.getByLabel('ประเภทข้อมูล').selectOption('inbody')
+    await p.getByText('Example ·', { exact: false }).click()
+    await see('demo column')
+    await click('แผนฝึก')
     let aiRequests = 0
     await p.route('**/api/training-plan', async (route) => {
       const req = route.request()
@@ -144,7 +203,21 @@ async (page) => {
           },
         ],
       }
-      return route.fulfill({ json: { plan, estimatedMinutes: 6, historyCount: 2 } })
+      return route.fulfill({
+        json: {
+          plan,
+          estimatedMinutes: 6,
+          historyCount: 0,
+          evidence: {
+            sources: { pt: 1, strength: 0, app: 0 },
+            days: 1,
+            cardioMinutes: 0,
+            bodyUsed: false,
+            excluded: 0,
+            byExercise: { chest: { source: 'pt', page: 8, on: '2024-04-02', sets: 1, reps: [7] } },
+          },
+        },
+      })
     })
     await p.getByLabel('รูปแบบการฝึก').selectOption('Push')
     await p.getByLabel('เวลาที่มี (นาที)').fill('35')
@@ -154,6 +227,7 @@ async (page) => {
     await click('ฝึกปกติ')
     await click('สร้างแผนด้วย AI')
     await see('ตรวจแผนก่อนยืนยัน')
+    await p.getByText('สมุด PT หน้า 8', { exact: false }).waitFor()
     if (tables.workout_plans.length || tables.workout_sessions.length)
       throw Error('AI saved without confirmation')
     await click('แก้ไขแผน')
