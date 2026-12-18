@@ -17,7 +17,7 @@ const plan = () => ({
 });
 test('database exercise metadata matches the application catalog', async () => {
   const sql = await readFile(
-    new URL('../supabase/migrations/20261218092926_training_exercise_variants.sql', import.meta.url),
+    new URL('../supabase/migrations/20261218093637_training_exercise_variants.sql', import.meta.url),
     'utf8',
   );
   assert.ok(
