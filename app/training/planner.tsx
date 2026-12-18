@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Plus, Trash2, Dumbbell, CalendarDays } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Plus, Trash2, CalendarDays } from 'lucide-react';
+import {TrainingIcon} from '../section-icons';
 import { splits, exercise, conventions, type Split, type Limits } from '../../lib/training/catalog';
 import {
   choices,
@@ -227,7 +228,7 @@ export function Planner({
       <div className="train-grid">
         <div className="panel train-stack train-intro">
           <span className="eyebrow">
-            <Dumbbell size={20} /> TRAINING
+            <TrainingIcon size={20} /> TRAINING
           </span>
           <h2>{fitness.data.goal}</h2>
           <p>

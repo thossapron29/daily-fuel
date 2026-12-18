@@ -1,4 +1,4 @@
-.snapshot-diary,.nav-compact,.mobile-title,.mobile-week,.mobile-chat,.short-date,.snapshot-avatar,.snapshot-flame,.plan-short,.person-energy-ring .target-divider {display:none}
+.nav-compact,.mobile-title,.mobile-week,.mobile-chat,.short-date,.snapshot-avatar,.snapshot-flame,.plan-short,.person-energy-ring .target-divider {display:none}
 
 /* One navigation tree for the desktop header and the compact app dock. */
 @media (max-width: 1024px) {
@@ -77,18 +77,18 @@
     justify-content:center;
     gap:5px;
     border-radius:23px;
-    font-size:clamp(10px,2.85vw,12px);
+    font-size:clamp(11px,3.2vw,13px);
     font-weight:600;
     color:#e0e6f1;
     background:transparent;
   }
   .topbar .app-navigation .nav-compact {display:block}
   .topbar .app-navigation .nav-full {display:none}
-  .shell .topbar .app-navigation button svg {width:22px;height:22px;stroke-width:1.9}
+  .shell .topbar .app-navigation button svg {width:23px;height:23px;stroke-width:1.9}
   .shell .topbar .app-navigation button:focus-visible {outline:2px solid white;outline-offset:1px}
   .shell .topbar .app-navigation button:active {background:#344663}
   .shell .topbar .app-navigation button.selected {background:var(--butter);color:#172744;font-weight:800}
-  .shell .topbar .app-navigation button.selected svg {stroke-width:2.3}
+  .shell .topbar .app-navigation button.selected svg {stroke-width:2.1}
   .shell .content {padding:10px var(--right-edge) var(--dock-clearance) var(--left-edge);width:100%}
   .shell footer {margin-top:22px;padding:12px 0 0;justify-content:center;font-size:12px}
   .shell footer>.brand,.shell footer>span{display:none}
@@ -126,11 +126,9 @@
   .person-snapshot > header > div:first-of-type {flex:1}
   .snapshot-avatar {display:block;flex:none}
   .snapshot-avatar .avatar {height:42px;width:42px}
-  .person-snapshot header .eyebrow,.person-snapshot header .person-meal-count,.person-snapshot h2>span {display:none}
+  .person-snapshot header .eyebrow,.person-snapshot h2>span {display:none}
   .person-snapshot header p{font-size:11px;line-height:1.45;margin-top:2px;}
   .person-snapshot header h2 {font-size:20px;line-height:1.25;margin:0;}
-  .snapshot-diary {display:inline-flex;align-items:center;justify-content:center;min-height:44px;flex:none;padding:0 10px;gap:3px;border-radius:16px;font-weight:650;font-size:12px;color:var(--blue-deep);background:var(--blue-soft)}
-  .person-ben .snapshot-diary {color:var(--butter-ink);background:var(--butter-soft)}
   .person-nutrition {grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:clamp(12px,4vw,20px);padding:10px 0}
   .person-energy-ring {width:min(100%,154px)}
   .person-energy-ring>svg {stroke-width:11px;}
@@ -215,16 +213,18 @@
   .topbar .brand {font-size:19px}
   .topbar .brand-mark {width:29px;height:29px;margin-right:6px;}
   .topbar .top-actions {gap:3px}
-  .mobile-chat {padding-inline:4px}
+  .top-actions .mobile-chat {padding-inline:0;font-size:11.5px;white-space:nowrap}
+  .top-actions .mobile-chat svg {display:none}
   .topbar .profile-switch button.chosen {padding:4px;}
-  .topbar .profile-switch button>span {display:none}
+  .topbar .profile-switch button.chosen>span {max-width:34px}
   .topbar .profile-switch button.chosen {background:var(--paper);border-color:var(--primary);}
   .content h1.mobile-title {font-size:22px}
   .day-toolbar .date-label {padding:0;font-size:13px;}
   .day-toolbar .date-label svg {display:none}
   .snapshot-avatar .avatar {height:34px;width:34px}
   .person-snapshot>header {gap:6px}
-  .snapshot-diary {font-size:11px}
+  .person-meal-count {font-size:11px;padding-inline:7px}
+  .person-meal-count svg:first-child{display:none}
   .person-snapshot .plan-short {display:block;line-height:1.4}
   .person-snapshot .plan-short .plan-separator {display:none}
   .person-energy-ring .snapshot-flame {width:15px;height:15px;}

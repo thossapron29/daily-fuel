@@ -1,4 +1,5 @@
-import { ArrowUpRight, Utensils } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import { MealIcon } from './section-icons';
 import type { Entry } from '../lib/data';
 import { nutritionNumber as n } from '../lib/nutrition-insights';
 import { ExtraNutritionSummary } from './nutrition-awareness';
@@ -11,19 +12,19 @@ const meals: Record<string, string> = {
 };
 const states = { raw: 'ดิบ', cooked: 'สุก', as_sold: 'ตามฉลาก / พร้อมใช้' };
 
-export default function FoodDiary({ entries, chatUrl }: { entries: Entry[]; chatUrl: string }) {
+export default function FoodDiary({ entries, name, chatUrl }: { entries: Entry[]; name:string; chatUrl: string }) {
   const calories = entries.reduce((total, entry) => total + Number(entry.calories), 0);
   return (
     <section className="panel diary-panel">
       <div className="section-heading">
-        <h2 className="card-title">มื้อที่บันทึก</h2>
+        <h2 className="card-title">มื้อของ{name}</h2>
         <span className="total-badge">{entries.length ? n(calories) : '—'} kcal</span>
       </div>
       {entries.length ? (
         entries.map((entry) => (
           <article className="entry" key={entry.id}>
             <span className="meal-icon">
-              <Utensils size={20} />
+              <MealIcon size={20} />
             </span>
             <div className="entry-description">
               <b>{entry.name}</b>

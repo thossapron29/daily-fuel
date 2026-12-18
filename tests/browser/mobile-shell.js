@@ -107,7 +107,7 @@ async (page) => {
     const footer = await p.locator('footer').boundingBox()
     const bar = await nav.boundingBox()
     verify(footer.y + footer.height <= bar.y, 'Last action covered by dock')
-    await select('Today', '/')
+    await select('หน้าหลัก', '/')
     await p.getByLabel('Select date').fill('2026-12-17')
     const week = p.locator('.mobile-week button')
     await week.nth(4).click()
@@ -147,7 +147,7 @@ async (page) => {
         'Old food controls accessible',
       )
     }
-    await select('Weight', '/weight-log')
+    await select('น้ำหนัก', '/weight-log')
     await check('Weight', true, 34)
     // Simulate the visual viewport shrinking while the numeric keypad is open.
     await p.locator('.weight-form input').focus()
@@ -164,15 +164,24 @@ async (page) => {
       window.visualViewport.dispatchEvent(new Event('resize'))
     })
     await nav.waitFor({ state: 'visible' })
-    await select('Training', '/training')
+    await select('ฝึก', '/training')
     await p.getByLabel('เป้าหมายการฝึก').waitFor()
     await check('Training', true, 34)
-    await select('Overview', '/overview')
+    await select('สถิติ', '/overview')
     await check('Overview', true, 34)
+    await press('ดูมื้ออาหารวันที่เลือก')
+    await p.waitForURL('**/food-diary')
+    await diary.getByText('มื้อของนิว').waitFor()
+    verify(
+      (await p.getByLabel('Select date').inputValue()) === '2026-12-17',
+      'Overview changed the date',
+    )
+    await p.goBack()
+    await p.waitForURL('**/overview')
     await p.goBack()
     await p.waitForURL('**/training')
-    await nav.locator('button[aria-current="page"]').filter({ hasText: 'Training' }).waitFor()
-    await select('Today', '/')
+    await nav.locator('button[aria-current="page"]').filter({ hasText: 'ฝึก' }).waitFor()
+    await select('หน้าหลัก', '/')
     await client.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0 } })
     for (const [width, height] of [
       [320, 680],

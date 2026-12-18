@@ -1,19 +1,19 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { House, ChartNoAxesCombined, Utensils, Dumbbell, Scale } from 'lucide-react';
+import { HomeIcon, TrendIcon, MealIcon, TrainingIcon, BodyScaleIcon } from './section-icons';
 import { today } from '../lib/data';
 import { dateAt, weekDates } from '../lib/overview';
 
 const destinations = [
-  { name: 'Dashboard', short: 'Today', icon: House },
-  { name: 'Overview', short: 'Overview', icon: ChartNoAxesCombined },
-  { name: 'Food diary', short: 'Food', icon: Utensils },
-  { name: 'Training', short: 'Training', icon: Dumbbell },
-  { name: 'Weight log', short: 'Weight', icon: Scale },
+  { name: 'Dashboard', short: 'หน้าหลัก', icon: HomeIcon },
+  { name: 'Overview', short: 'สถิติ', icon: TrendIcon },
+  { name: 'Food diary', short: 'อาหาร', icon: MealIcon },
+  { name: 'Training', short: 'ฝึก', icon: TrainingIcon },
+  { name: 'Weight log', short: 'น้ำหนัก', icon: BodyScaleIcon },
 ];
 
 const titles: Record<string, string> = {
-  Overview: 'ภาพรวมโภชนาการ',
+  Overview: 'สถิติโภชนาการ',
   'Food diary': 'อาหาร',
   Training: 'การฝึก',
   'Weight log': 'น้ำหนัก',
@@ -61,7 +61,7 @@ export function AppNavigation({ tab, navigate }: { tab: string; navigate: (name:
           aria-current={tab === name ? 'page' : undefined}
           onClick={() => navigate(name)}
         >
-          <Icon size={17} aria-hidden="true" />
+          <Icon size={19} />
           <span className="nav-full">{name}</span>
           <span className="nav-compact">{short}</span>
         </button>

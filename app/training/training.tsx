@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { BookOpen, Dumbbell, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, SlidersHorizontal } from 'lucide-react';
+import {TrainingIcon} from '../section-icons';
 import type { Profile } from '../../lib/nutrition';
 import { exercises, conventions, equipment, allowed, alternatives } from '../../lib/training/catalog';
 import type { FitnessVersion, Fitness } from '../../lib/training/profile';
@@ -68,7 +69,7 @@ function Library({ profile }: { profile: Fitness }) {
 }
 
 const tabs = [
-  { key: 'plans', name: 'แผนฝึก', icon: Dumbbell },
+  { key: 'plans', name: 'แผนฝึก', icon: TrainingIcon },
   { key: 'history', name: 'ประวัติ', icon: HistoryIcon },
   { key: 'fitness', name: 'โปรไฟล์ฝึก', icon: SlidersHorizontal },
   { key: 'library', name: 'คลังท่า', icon: BookOpen },

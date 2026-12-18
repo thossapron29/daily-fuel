@@ -1,11 +1,12 @@
 'use client';
 
 import {useState} from 'react';
-import {Check, ChevronDown, Flame, Leaf, Scale, ArrowDownRight, ArrowUpRight, RotateCcw, SlidersHorizontal} from 'lucide-react';
+import {BodyScaleIcon} from './section-icons';
+import {Check, ChevronDown, Flame, Leaf, ArrowDownRight, ArrowUpRight, RotateCcw, SlidersHorizontal} from 'lucide-react';
 import {type Profile, activityOptions, applyGoal, bmr, calculateMacros, formulaName, goalOption, goalOptions, isCustomGoal, macroOption, macroOptions, macroTargets, target, tdee, validateNutritionProfile} from '../lib/nutrition';
 
 type Props = {profile: Profile; onSave: (profile: Profile) => Promise<boolean>};
-const icons = {maintain: Scale, lose: ArrowDownRight, gain: ArrowUpRight};
+const icons = {maintain: BodyScaleIcon, lose: ArrowDownRight, gain: ArrowUpRight};
 const signed = (value: number) => value > 0 ? `+${value.toLocaleString()}` : value.toLocaleString();
 
 export default function NutritionSettings({profile, onSave}: Props) {
