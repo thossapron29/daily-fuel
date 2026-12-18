@@ -44,7 +44,7 @@ export async function POST(request:Request){
   if(!mealResponse.ok)return reply({error:'โหลดมื้ออาหารไม่สำเร็จ กรุณาลองอีกครั้ง'},503);
   const entries=await mealResponse.json() as AnalysisMeal[];
   if(!Array.isArray(entries)||entries.length>200)return reply({error:'มื้ออาหารในวันนี้มากเกินกว่าจะวิเคราะห์ได้ครบ'},422);
-  if(!entries.length)return reply({error:'เพิ่มมื้ออาหารในวันที่เลือกก่อน แล้วกลับมาวิเคราะห์ได้เลย',code:'no_meals'},422);
+  if(!entries.length)return reply({error:'บันทึกมื้อผ่าน ChatGPT แล้วกลับมาวิเคราะห์ได้เลย',code:'no_meals'},422);
   const context=buildAnalysisContext(profile,args,entries);
   const now=Date.now();
   for(const [id,item] of cache)if(item.expires<=now)cache.delete(id);

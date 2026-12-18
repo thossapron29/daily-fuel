@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import ts from 'typescript';
 const source=await readFile(new URL('../lib/local-backup.ts',import.meta.url),'utf8');
 const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}});
-const {parseLocalBackup}=await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+const {parseLocalBackup,updateLocalSettings}=await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
 const profile=id=>({id,name:id,sex:'female',age:30,weight:60,height:160,activity:1.2,body_fat:null,goal:'maintain',adjustment:0,dbid:'old-project-id',owner_id:'old-account'});
 test('old browser data is normalized without modifying the original snapshot',()=>{
   const raw=JSON.stringify({profiles:[profile('new'),profile('ben')],entries:[{id:'entry',profile_id:'new',calories:300}],recipes:[],weights:[]});
@@ -27,4 +27,18 @@ test('pantry data and ml ingredient snapshots survive backup parsing',()=>{
 test('invalid snapshots fail explicitly while absent backups are harmless',()=>{
   assert.equal(parseLocalBackup(null),null);assert.equal(parseLocalBackup(JSON.stringify({profiles:[]})),null);
   for(const value of ['bad','null','{}',JSON.stringify({profiles:[profile('new'),profile('new')]}),JSON.stringify({profiles:[profile('new')]}),JSON.stringify({profiles:[profile('new'),profile('ben')],recipes:{}})])assert.throws(()=>parseLocalBackup(value));
+});
+
+test('editing a profile or weight leaves confirmed entries and retired collections intact',t=>{
+ const legacy={profiles:[profile('new'),profile('ben')],entries:[{id:'existing',name:'Meal'}],recipes:[{id:'original'}],pantry:[{id:'sauce'}],other:true};
+ let raw=JSON.stringify(legacy);
+ globalThis.localStorage={getItem:()=>raw,setItem:(key,value)=>{assert.equal(key,'dailyfuel');raw=value}};
+ t.after(()=>delete globalThis.localStorage);
+ const profiles=legacy.profiles.map(p=>({...p,age:31}));
+ const weights=[{id:'w',profile_id:'ben',date:'2026-12-18',weight:75}];
+ updateLocalSettings(profiles,weights);
+ assert.deepEqual(JSON.parse(raw),{...legacy,profiles,weights});
+ raw='bad snapshot';
+ assert.throws(()=>updateLocalSettings(profiles,weights));
+ assert.equal(raw,'bad snapshot');
 });

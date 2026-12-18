@@ -1,24 +1,17 @@
 'use client';
 
 import {useEffect,useState, type Dispatch, type SetStateAction} from 'react';
-import {AppNavigation, MobileWeek, compactTitle, foodTabs} from './app-navigation';
+import {AppNavigation, MobileWeek, compactTitle} from './app-navigation';
 import Avatar from './avatar';
 import Training from './training/training';
 import type {Scope} from '../lib/training/storage';
-import {ArrowUpRight, ArrowRight, Plus, X, BookOpen, Utensils, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Flame, Leaf, Check, LogOut, Package} from 'lucide-react';
+import {ArrowUpRight, ArrowRight, Plus, X, Scale, Settings, ChevronLeft, ChevronRight, CalendarDays, Flame, Leaf, Check, LogOut} from 'lucide-react';
 import NutritionOverview from './nutrition-overview';
 import HouseholdDashboard from './household-dashboard';
 import type {AnalysisRequest,AnalysisResult} from '../lib/nutrition-analysis';
-import {type Profile, type Entry, type Recipe, today} from '../lib/data';
-import {ExtraNutritionSummary} from './nutrition-awareness';
+import {type Profile, type Entry, today} from '../lib/data';
+import FoodDiary from './food-diary';
 import NutritionSettings from './nutrition-settings';
-import RecipeBuilder from './recipe-builder';
-import MealDialog from './meal-dialog';
-import type {MealDraft} from '../lib/manual-meals';
-import {emptyMealDraft} from '../lib/manual-meals';
-import type {SharedMenu} from '../lib/meal-history';
-import Pantry from './pantry';
-import {stateLabels, type Food, type IngredientMealDraft, type RecipeDraft, type RecipeLog} from '../lib/recipes';
 
 type Weight = {id:string;profile_id:string;date:string;weight:number};
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -28,24 +21,20 @@ type Props = {
   account:string|null; cloud:boolean; email:string; password:string; error:string;
   setEmail:Setter<string>; setPassword:Setter<string>; setError:Setter<string>;
   auth:(signup:boolean)=>Promise<void>; authPending:boolean; authMessage:string; signOut:()=>unknown;
-  localImport:{pantry:number;profiles:number;recipes:number;entries:number;weights:number}|null; importing:boolean; importLocalData:()=>Promise<void>; cloudNotice:string;
+  localImport:{profiles:number;entries:number;weights:number}|null; importing:boolean; importLocalData:()=>Promise<void>; cloudNotice:string;
   profiles:Profile[]; who:string; setWho:Setter<string>;
   tab:string; setTab:Setter<string>; day:string; setDay:Setter<string>;
-  entries:Entry[]; mealHistory:Entry[]; loadSharedMenus:(query:string)=>Promise<SharedMenu[]>; recipes:Recipe[]; weights:Weight[];
-  food:MealDraft; setFood:Setter<MealDraft>;
+  entries:Entry[]; mealHistory:Entry[]; weights:Weight[];
   weight:number; setWeight:Setter<number>;
-  addIngredientMeal:(draft:IngredientMealDraft)=>Promise<boolean>; ingredientFoods:Food[]; addFood:()=>Promise<boolean>; removeFood:(id:string)=>Promise<void>; saveRecipe:(draft:RecipeDraft)=>Promise<Recipe|null>; logRecipe:(recipe:Recipe,log:RecipeLog)=>Promise<boolean>;
   saveProfile:(profile:Profile)=>Promise<boolean>; addWeight:()=>Promise<void>;
 };
 
 const nutritionChat='https://chatgpt.com/c/6addb2bb-1bdc-83ec-bb70-f24d87244f8d';
 
-
 export default function Workspace(props:Props) {
   const {account, cloud, email, password, error, setEmail, setPassword, setError, auth, authPending, authMessage, signOut, localImport, importing, importLocalData, cloudNotice,
-    profiles, who, setWho, tab, setTab, day, setDay, entries, mealHistory, loadSharedMenus, recipes, weights,
-    food, setFood, weight, setWeight, addFood, addIngredientMeal, ingredientFoods, removeFood, saveRecipe, logRecipe, saveProfile, addWeight} = props;
-  const [foodOpen, setFoodOpen] = useState(false);
+    profiles, who, setWho, tab, setTab, day, setDay, entries, mealHistory, weights,
+    weight, setWeight, saveProfile, addWeight} = props;
   const [online,setOnline]=useState(true);
   useEffect(()=>{
     const update=()=>setOnline(navigator.onLine);
@@ -54,10 +43,7 @@ export default function Workspace(props:Props) {
     window.addEventListener('offline',update);
     return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)};
   },[]);
-  const [mealMessage,setMealMessage]=useState('');
-  const inFood = foodTabs.includes(tab);
   const p = profiles.find(x=>x.id===who)!;
-  const eaten = entries.reduce((sum,x)=>sum+Number(x.calories),0);
   const dateText = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric'}).format(new Date(day+'T12:00:00'));
   function changeDay(amount:number) {
     const d = new Date(day+'T12:00:00');
@@ -68,22 +54,17 @@ export default function Workspace(props:Props) {
   const mobileTitle = compactTitle(tab,day);
   function selectPerson(id:string) {
     if(who===id)return;
-    setFood(emptyMealDraft());setWeight(0);setError('');setWho(id);
+    setWeight(0);setError('');setWho(id);
   }
-  function openFood(id=who) {
-    selectPerson(id);setMealMessage('');setError('');setFoodOpen(true);
-  }
-  useEffect(()=>{setFoodOpen(false);setMealMessage('')},[tab]);
-
 
   if (cloud && !account) return <div className="auth">
     <div className="auth-art"><img src="/illustrations/kitchen-kindness-animated.svg" width="520" height="360" alt="ภาพวาดคนทำอาหารด้วยความใส่ใจ"/><h2>Good food.<br/>Better together.</h2></div>
     <form className="authbox" onSubmit={e=>{e.preventDefault();auth(false)}}>
-      <Brand/><small>YOUR DAILY DOSE OF GOOD</small><h1>Welcome home.</h1><p>ล็อกอินบัญชีเดียวกัน เพื่อใช้โปรไฟล์นิวกับเบ้นและบันทึกมื้ออาหารได้ทุกอุปกรณ์</p>
+      <Brand/><small>YOUR DAILY DOSE OF GOOD</small><h1>Welcome home.</h1><p>ใช้บัญชีเดียวกันเพื่อดูมื้ออาหารของนิวและเบ้นได้ทุกอุปกรณ์</p>
       <label>Email<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
       <label>Password<input required minLength={6} type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
       <button disabled={authPending} className="primary" type="submit">{authPending?'Connecting…':'Sign in'} <ArrowRight size={17}/></button>
-      <button disabled={authPending} type="button" className="secondary" onClick={()=>auth(true)}>Create account</button><p role="status">{error||authMessage}</p><small className="auth-local-note">ข้อมูลเดิมในอุปกรณ์ยังอยู่ หลังล็อกอินจะมีตัวเลือกให้นำเข้า</small>
+      <button disabled={authPending} type="button" className="secondary" onClick={()=>auth(true)}>Create account</button><p role="status">{error||authMessage}</p><small className="auth-local-note">ข้อมูลเดิมในอุปกรณ์ยังอยู่ หลังล็อกอินสามารถนำเข้าข้อมูลเดิมได้ใน Settings</small>
     </form>
   </div>;
 
@@ -101,16 +82,15 @@ export default function Workspace(props:Props) {
     <main className="content">
       <div className={`page-heading ${hasDay?'dated-heading':''} ${tab==='Dashboard'?'dashboard-heading':''}`}><div className="desktop-heading">
         <div className="eyebrow"><span/> A LITTLE BETTER, EVERY DAY</div>
-        <h1>{tab==='Dashboard'?<>Feeling good starts here<span className="heading-dot">.</span></>:tab==='Training'?'Training.':tab==='Overview'?'A little progress, every day.':tab==='Food diary'?'Your daily bites.':tab==='My recipes'?'Made with love.':tab==='Pantry'?'Our everyday ingredients.':tab==='Weight log'?'Small steps, real progress.':'A little more about you.'}</h1>
-        <p className="sub">{tab==='Dashboard'?`ภาพรวมของ${profiles.map(profile=>profile.name).join('กับ')} · แต่ละคนเทียบกับเป้าหมายของตัวเอง`:tab==='Training'?`วางแผนและบันทึกการฝึกของ${p.name}`:tab==='Overview'?`ภาพรวมโภชนาการของ${p.name} ในจังหวะของตัวเอง`:tab==='Food diary'?'ทุกมื้อเล็กๆ คือส่วนหนึ่งของการดูแลตัวเอง':tab==='My recipes'?'สูตรโปรดจากครัวของเรา แชร์กันได้ทั้งนิวและเบ้น':tab==='Pantry'?'เครื่องปรุงและวัตถุดิบที่บ้านเราใช้ เลือกง่ายได้ทุกมื้อ':tab==='Weight log'?'ค่อยๆ ดูแลตัวเอง ในจังหวะที่เป็นคุณ':'ปรับข้อมูลและเป้าหมายให้เหมาะกับตัวเอง'}</p>
+        <h1>{tab==='Dashboard'?<>Feeling good starts here<span className="heading-dot">.</span></>:tab==='Training'?'Training.':tab==='Overview'?'A little progress, every day.':tab==='Food diary'?'Your daily bites.':tab==='Weight log'?'Small steps, real progress.':'A little more about you.'}</h1>
+        <p className="sub">{tab==='Dashboard'?`ภาพรวมของ${profiles.map(profile=>profile.name).join('กับ')} · แต่ละคนเทียบกับเป้าหมายของตัวเอง`:tab==='Training'?`วางแผนและบันทึกการฝึกของ${p.name}`:tab==='Overview'?`ภาพรวมโภชนาการของ${p.name} ในจังหวะของตัวเอง`:tab==='Food diary'?'ดูมื้ออาหารและสารอาหารที่บันทึกไว้ในแต่ละวัน':tab==='Weight log'?'ค่อยๆ ดูแลตัวเอง ในจังหวะที่เป็นคุณ':'ปรับข้อมูลและเป้าหมายให้เหมาะกับตัวเอง'}</p>
       </div>
         {!hasDay&&<h1 className="mobile-title">{mobileTitle}</h1>}
-        {['Dashboard','Food diary'].includes(tab)&&<a className={`primary add-food chat-meal-link ${tab==='Dashboard'?'dashboard-quick-log':''}`} href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={17}/></a>}
+        {['Dashboard','Food diary'].includes(tab)&&<a className={`primary chat-action chat-meal-link ${tab==='Dashboard'?'dashboard-quick-log':''}`} href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={17}/></a>}
       </div>
 
-      <p className="meal-status" role="status">{mealMessage}</p>
       {cloudNotice&&<p className="cloud-notice" role="status">{cloudNotice}</p>}
-      {localImport&&<section className="local-import"><div><span className="eyebrow">BRING YOUR GOOD DAYS WITH YOU</span><h3>นำเข้าข้อมูลเดิมจากอุปกรณ์นี้</h3><p>{localImport.profiles} โปรไฟล์ · {localImport.pantry} ของในตู้ · {localImport.recipes} สูตร · {localImport.entries} รายการอาหาร · {localImport.weights} บันทึกน้ำหนัก</p><span>นำเข้าโปรไฟล์และเป้าหมายไปยังบัญชีที่ล็อกอินอยู่ โดยเก็บต้นฉบับในอุปกรณ์ไว้</span></div><button className="primary" disabled={importing} onClick={importLocalData}>{importing?'กำลังนำเข้า…':'นำเข้าข้อมูลเดิม'}</button></section>}
+      {tab==='Settings'&&localImport&&<section className="local-import"><div><span className="eyebrow">BRING YOUR GOOD DAYS WITH YOU</span><h3>นำเข้าข้อมูลเดิมจากอุปกรณ์นี้</h3><p>{localImport.profiles} โปรไฟล์ · {localImport.entries} รายการอาหาร · {localImport.weights} บันทึกน้ำหนัก</p><span>ย้ายสำเนาข้อมูลเดิมทั้งหมดเข้าบัญชีนี้ ต้นฉบับยังอยู่ในเบราว์เซอร์</span></div><button className="primary" disabled={importing} onClick={importLocalData}>{importing?'กำลังนำเข้า…':'นำเข้าข้อมูลเดิม'}</button></section>}
       {error&&<div className="alert" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}><X size={16}/></button></div>}
       {hasDay&&<div className="day-toolbar">
         <h1 className="mobile-title">{mobileTitle}</h1>
@@ -123,25 +103,9 @@ export default function Workspace(props:Props) {
       {tab==='Dashboard'&&<MobileWeek day={day} onChange={setDay}/>}
       {tab==='Training'&&<Training key={props.training.person} scope={props.training} person={p} onSaved={props.onFitnessSaved}/>}
       {tab==='Overview'&&<NutritionOverview entries={mealHistory} profile={p} day={day} setDay={setDay} openDay={()=>setTab('Dashboard')}/>}
-      {tab==='Dashboard'&&<HouseholdDashboard profiles={profiles} entries={mealHistory} date={day} account={account} cloud={cloud} weights={weights} onAnalyze={props.analyzeNutrition} addMeal={openFood} openDiary={person=>{selectPerson(person);setTab('Food diary')}}/>}
+      {tab==='Dashboard'&&<HouseholdDashboard profiles={profiles} entries={mealHistory} date={day} account={account} cloud={cloud} weights={weights} onAnalyze={props.analyzeNutrition} openDiary={person=>{selectPerson(person);setTab('Food diary')}}/>}
 
-      {inFood&&<div className="food-tools">
-        {tab==='Food diary'?<><button className="primary" onClick={()=>openFood()}><Plus size={18}/> เพิ่มมื้อเอง</button>
-          <a className="mobile-chat secondary" aria-label="บันทึกผ่าน ChatGPT" href={nutritionChat}>ChatGPT <ArrowUpRight size={16}/></a></>
-          :<button className="secondary" onClick={()=>setTab('Food diary')}><ChevronLeft size={16}/> กลับไปที่มื้ออาหาร</button>}
-        {tab!=='My recipes'&&<button className="secondary" onClick={()=>setTab('My recipes')}><BookOpen size={17}/> สูตรอาหาร</button>}
-        {tab!=='Pantry'&&<button className="secondary" onClick={()=>setTab('Pantry')}><Package size={17}/> ตู้วัตถุดิบ</button>}
-      </div>}
-      {tab==='Pantry'&&<Pantry/>}
-      {tab==='My recipes'&&<RecipeBuilder key={who} {...{recipes,profiles,who,day}} extraFoods={ingredientFoods} onSave={saveRecipe} onLog={logRecipe}/>}
-      {(tab==='Food diary'||tab==='Dashboard')&&foodOpen&&<MealDialog key={who} {...{loadSharedMenus,recipes,profiles,who,day,food,setFood,error,addFood}}
-        history={mealHistory} onIngredientMeal={addIngredientMeal} extraFoods={ingredientFoods} onLog={logRecipe}
-        onClose={()=>setFoodOpen(false)} onOpenRecipes={()=>{setFoodOpen(false);setTab('My recipes')}}
-        onSuccess={message=>{setMealMessage(message);setFoodOpen(false);setFood(emptyMealDraft())}}/>}
-      {tab==='Food diary'&&<section className="panel diary-panel"><div className="section-heading"><div><span className="eyebrow">YOUR FOOD JOURNAL</span><h2 className="card-title"><span className="diary-full">A day of nourishment</span><span className="diary-short">มื้อที่บันทึก</span></h2></div><span className="total-badge">{eaten.toLocaleString()} kcal</span></div>
-        {entries.length?entries.map(x=><div className="entry" key={x.id}><span className="meal-icon meal-1"><Utensils size={20}/></span><div className="entry-description"><b>{x.name}</b><span>{x.meal}{x.portion_amount ? ` · ${x.portion_amount} ${x.portion_unit === 'grams' ? 'g' : 'เสิร์ฟ'}` : ''} · Protein {x.protein}g / Carbs {x.carbs}g / Fat {x.fat}g</span>{x.nutrition_source==='chatgpt_estimate'&&<span className="entry-source">ประมาณจาก ChatGPT</span>}<ExtraNutritionSummary meal={x}/>{!!x.ingredient_items?.length&&<details className="entry-ingredients"><summary>วัตถุดิบ ({x.ingredient_items.length})</summary><ul>{x.ingredient_items.map(item=><li key={item.id}>{item.food.name} ({stateLabels[item.food.state]}) <b>{item.grams} {item.unit||'g'}</b></li>)}</ul></details>}</div><b>{x.calories} <small>kcal</small></b><button className="icon-button" aria-label={`Delete ${x.name}`} onClick={()=>removeFood(x.id)}><X size={17}/></button></div>):<div className="empty-state"><img src="/illustrations/salad-bowl-animated.svg" width="300" height="230" alt=""/><h3>Your first bite starts here.</h3><p>เพิ่มมื้อเองด้านบน หรือเตรียมมื้อผ่าน ChatGPT ได้เลย</p><a className="primary chat-meal-link" href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={16}/></a></div>}
-      </section>}
-
+      {tab==='Food diary'&&<FoodDiary entries={entries} chatUrl={nutritionChat}/>}
 
       {tab==='Weight log'&&<section className="panel weight-panel"><div className="section-heading"><div><span className="eyebrow">ONE STEP AT A TIME</span><h2 className="card-title">บันทึกน้ำหนักของ{p.name}</h2><p className="weight-profile-hint">แสดงเฉพาะข้อมูลของ{p.name} · สลับคนได้ที่ด้านบน</p></div><Scale size={27}/></div>
         <form className="weight-form" onSubmit={e=>{e.preventDefault();addWeight()}}><label>น้ำหนักของ{p.name} (kg)<input required min="1" type="number" step="0.1" placeholder={String(p.weight)} value={weight||''} onChange={e=>setWeight(Number(e.target.value))}/></label><button className="primary"><Plus size={17}/> บันทึกน้ำหนัก</button></form>

@@ -55,6 +55,44 @@ async (page) => {
   }
   try {
     await client.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 44, bottom: 34 } })
+    // Start with a confirmed ChatGPT meal and a historical ingredient entry.
+    await p.addInitScript(() => {
+      if (localStorage.getItem('dailyfuel')) return
+      const profiles = ['new', 'ben'].map((id, i) => ({
+        id,
+        name: i ? 'เบ้น' : 'นิว',
+        sex: i ? 'male' : 'female',
+        age: 30,
+        weight: 70,
+        height: 170,
+        activity: 1.2,
+        goal: 'maintain',
+        adjustment: 0,
+      }))
+      const common = { meal: 'Lunch', profile_id: 'ben', calories: 360, protein: 22, carbs: 42, fat: 11 }
+      const entries = [
+        {
+          ...common,
+          id: 'a',
+          date: '2026-12-18',
+          name: 'มื้อทดสอบ',
+          nutrition_source: 'chatgpt_estimate',
+          sodium_mg: 0,
+        },
+        {
+          ...common,
+          id: 'b',
+          date: '2026-12-17',
+          name: 'เมนูเดิม',
+          portion_amount: 1,
+          portion_unit: 'servings',
+          ingredient_items: [
+            { id: 'i', grams: 12, unit: 'ml', food: { name: 'ซอส', state: 'as_sold' } },
+          ],
+        },
+      ]
+      localStorage.setItem('dailyfuel', JSON.stringify({ profiles, entries }))
+    })
     await p.goto('http://127.0.0.1:3317/')
     await p.getByText('Saved on this device', { exact: true }).waitFor()
     await p.addStyleTag({ content: 'nextjs-portal{display:none!important}' })
@@ -74,25 +112,41 @@ async (page) => {
     const week = p.locator('.mobile-week button')
     await week.nth(4).click()
     verify((await p.getByLabel('Select date').inputValue()) === '2026-12-18', 'Unexpected selected date')
-    await press('เพิ่มมื้อให้เบ้น')
-    await p.locator('dialog').getByText('เบ้น', { exact: true }).first().waitFor()
-    await p.locator('dialog input[role=combobox]').fill('มื้อทดสอบ')
-    for (const [key, value] of Object.entries({ calories: 360, protein: 22, carbs: 42, fat: 11 })) {
-      await p.locator('#meal-' + key).fill(String(value))
-    }
-    await press('บันทึกมื้ออาหาร')
+    verify((await p.locator('.snapshot-add,dialog').count()) === 0, 'Dashboard editor still present')
     await p.locator('.person-ben .person-energy-ring strong').filter({ hasText: '360' }).waitFor()
     verify(
       (await p.locator('.person-new .person-energy-ring strong').innerText()) === '—',
-      'Saved to wrong person',
+      'Wrong person in shared dashboard',
     )
     await press('ดูบันทึกอาหารของเบ้น 1 รายการ')
     await p.getByText('มื้อทดสอบ', { exact: true }).waitFor()
     await check('Food', true, 34)
-    await press('ตู้วัตถุดิบ')
-    verify((await nav.locator('[aria-current=page]').innerText()) === 'Food', 'Pantry lost tab')
-    await press('สูตรอาหาร')
-    verify((await nav.locator('[aria-current=page]').innerText()) === 'Food', 'Recipes lost tab')
+    const diary = p.locator('.diary-panel')
+    await diary.getByText('ประมาณจาก ChatGPT').waitFor()
+    await diary.getByText('0 mg', { exact: true }).waitFor()
+    verify(
+      (await diary.locator('button,input,form,select,textarea').count()) === 0,
+      'Diary contains a write control',
+    )
+    verify(
+      (await p.getByRole('link', { name: 'บันทึกผ่าน ChatGPT' }).count()) === 1,
+      'Missing ChatGPT route',
+    )
+    await press('Previous day')
+    await diary.getByText('เมนูเดิม', { exact: true }).waitFor()
+    await diary.locator('.entry-ingredients summary').click()
+    await diary.getByText('12 ml', { exact: true }).waitFor()
+    await press('นิว')
+    await diary.getByText('ยังไม่มีมื้อในวันที่เลือก').waitFor()
+    for (const path of ['recipes', 'pantry']) {
+      await p.goto('http://127.0.0.1:3317/' + path)
+      await p.waitForURL('**/food-diary')
+      await diary.waitFor()
+      verify(
+        (await p.getByRole('button', { name: /เพิ่มมื้อ|สูตรอาหาร|ตู้วัตถุดิบ|Delete/ }).count()) === 0,
+        'Old food controls accessible',
+      )
+    }
     await select('Weight', '/weight-log')
     await check('Weight', true, 34)
     // Simulate the visual viewport shrinking while the numeric keypad is open.

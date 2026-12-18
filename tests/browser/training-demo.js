@@ -62,15 +62,12 @@ async (page) => {
     }
     await p.screenshot({ path: 'output/playwright/history.png' })
     await click('Food diary')
-    await click('เพิ่มมื้อเอง')
-    await p.locator('dialog input[role=combobox]').fill('อาหารทดสอบ')
-    for (const [k, v] of Object.entries({ calories: 300, protein: 20, carbs: 30, fat: 10 })) {
-      await p.locator('#meal-' + k).fill(String(v))
-    }
-    await click('บันทึกมื้ออาหาร')
-    await see('อาหารทดสอบ')
-    await click('สูตรอาหาร')
-    await click('ตู้วัตถุดิบ')
+    await see('ยังไม่มีมื้อในวันที่เลือก')
+    const chat = p.getByRole('link', { name: 'บันทึกผ่าน ChatGPT' })
+    if (!(await chat.getAttribute('href'))?.startsWith('https://chatgpt.com/'))
+      throw Error('Missing ChatGPT link')
+    if (await p.locator('.diary-panel button, .diary-panel input, dialog').count())
+      throw Error('Expected read-only food diary')
     if (errors.length) throw Error(errors.join(','))
     return widths
   } catch (e) {

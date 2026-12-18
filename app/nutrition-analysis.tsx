@@ -31,7 +31,7 @@ export default function NutritionAnalysis({title='มองภาพรวมไ
   }catch(error){if(!abort.signal.aborted){setFailedTopic(topic);setError(error instanceof Error?error.message:'วิเคราะห์ไม่สำเร็จ ลองอีกครั้งได้ครับ')}}
   finally{if(!abort.signal.aborted)setBusy(null)}
  }
- const unavailable=!cloud?'เข้าสู่ระบบเพื่อวิเคราะห์มื้อที่บันทึกในบัญชีของคุณ':!mealCount?'ยังไม่มีมื้ออาหารในวันที่เลือก เพิ่มมื้อแล้วกลับมาวิเคราะห์ได้เลย':'';
+ const unavailable=!cloud?'เข้าสู่ระบบเพื่อวิเคราะห์มื้อที่บันทึกในบัญชีของคุณ':!mealCount?'ยังไม่มีมื้อในวันที่เลือก บันทึกผ่าน ChatGPT แล้วกลับมาวิเคราะห์ได้เลย':'';
  return <section className="daily-analysis-card" aria-labelledby={titleId}>
   <div className="reflection-heading">
    <div className="reflection-intro"><span className="eyebrow">A MOMENT TO REFLECT</span><h2 id={titleId}>{title}<span>.</span></h2><p>โภชนาการของ{name} · {dateText}</p></div>

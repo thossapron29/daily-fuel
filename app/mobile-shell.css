@@ -1,4 +1,4 @@
-.nav-compact,.mobile-title,.mobile-week,.mobile-chat,.food-tools .mobile-chat,.short-date,.snapshot-avatar,.snapshot-actions,.snapshot-flame,.plan-short,.person-energy-ring .target-divider,.diary-short {display:none}
+.snapshot-diary,.nav-compact,.mobile-title,.mobile-week,.mobile-chat,.short-date,.snapshot-avatar,.snapshot-flame,.plan-short,.person-energy-ring .target-divider {display:none}
 
 /* One navigation tree for the desktop header and the compact app dock. */
 @media (max-width: 1024px) {
@@ -130,12 +130,8 @@
   .person-snapshot header .eyebrow,.person-snapshot header .person-meal-count,.person-snapshot h2>span {display:none}
   .person-snapshot header p{font-size:11px;line-height:1.45;margin-top:2px;}
   .person-snapshot header h2 {font-size:20px;line-height:1.25;margin:0;}
-  .snapshot-actions {display:flex;align-items:center;gap:3px;flex-shrink:0;}
-  .snapshot-actions button {display:inline-flex;align-items:center;justify-content:center;min-height:44px}
-  .snapshot-diary {color:var(--muted);background:transparent;padding:0 2px;gap:2px;font-weight:600;font-size:12px}
-  .snapshot-add {width:44px;border-radius:50%;background:var(--blue-soft);color:var(--primary)}
-  .person-ben .snapshot-add {background:var(--butter-soft);color:var(--ink)}
-  .snapshot-add:active {background:var(--ink);color:white}
+  .snapshot-diary {display:inline-flex;align-items:center;justify-content:center;min-height:44px;flex:none;padding:0 10px;gap:3px;border-radius:16px;font-weight:650;font-size:12px;color:var(--blue-deep);background:var(--blue-soft)}
+  .person-ben .snapshot-diary {color:var(--butter-ink);background:var(--butter-soft)}
   .person-nutrition {grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:clamp(12px,4vw,20px);padding:10px 0}
   .person-energy-ring {width:min(100%,154px)}
   .person-energy-ring>svg {stroke-width:11px;}
@@ -161,33 +157,21 @@
 }
 
 @media(max-width:1024px) {
-  .shell .food-tools {
-    display:grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap:6px 10px;
-    margin-bottom:10px;
-  }
-  .shell .food-tools .mobile-chat {display:inline-flex;}
-  .shell .food-tools>* {justify-content:center;min-width:0;padding:10px;font-size:14px}
-  .food-tools:has(.mobile-chat) button.secondary {background:transparent;color:var(--ink);font-weight:650}
-  .food-tools:not(:has(.mobile-chat))>button:first-child{grid-column:1/-1}
-  .diary-panel .eyebrow,.diary-full,.weight-panel .eyebrow,.weight-profile-hint {display:none;}
-  .diary-short {display:inline;}
+  .weight-panel .eyebrow,.weight-profile-hint {display:none;}
   .diary-panel .card-title,.weight-panel .card-title {font-size:19px;}
   .diary-panel .section-heading {margin:0}
-  .diary-panel .entry {display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:6px;align-items:center;padding:10px 0;}
+  .diary-panel .entry {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;}
   .diary-panel .meal-icon {display:none}
   .diary-panel .entry-description {display:contents}
   .diary-panel .entry-description>b {grid-column:1;grid-row:1;overflow-wrap:anywhere;font-size:16px;}
   .diary-panel .entry>b {grid-column:2;grid-row:1;color:var(--primary)}
-  .diary-panel .entry>button {grid-column:3;grid-row:1;}
+  .diary-panel .mobile-chat {display:flex;margin-top:12px;justify-content:center;color:var(--primary);font-weight:700;}
   .diary-panel .entry-description>:not(b) {grid-column:1/-1;min-width:0;font-size:13px;}
   .diary-panel .entry-extra-nutrition {margin:2px 0}
   .diary-panel .entry-extra-nutrition summary {min-height:38px;line-height:1.6;padding:7px 0}
   .diary-panel .entry-extra-nutrition dl {margin:0;display:grid;grid-template-columns:repeat(3,1fr);background:#f6f7fa;padding:12px;gap:5px;border-radius:14px;}
   .diary-panel .entry-extra-nutrition dl>div {display:block;font-size:12px}
   .diary-panel .entry-extra-nutrition dd {margin:0;overflow-wrap:anywhere;}
-  .diary-panel .entry:last-child {border:0;padding-bottom:0}
   .weight-panel .weight-form {margin-top:12px;}
   .overview-layout {gap:14px;margin-top:0}
   .overview-top>div:first-child,.overview-period>div>span,.overview-side .eyebrow {display:none}
@@ -218,7 +202,6 @@
   .training .train-stack h2{font-size:21px;}
   .training .train-intro h2 {font-size:26px;}
   .training .train-live .train-demo h2 {font-size:19px;}
-  .shell .food-dialog {border-radius:26px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 }
 
 @media(max-width:650px) {
@@ -227,10 +210,6 @@
   .shell .person-snapshot-bottom {padding-top:10px}
   .mobile-week {margin-bottom:14px}
   .shell .overview-main,.shell .overview-selected,.shell .overview-summary {padding:16px;}
-  .shell .food-dialog {margin:auto auto 0;width:100%;max-width:100%;border-radius:26px 26px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));}
-  .food-dialog .dialog-header .eyebrow {display:none;}
-  .food-dialog .dialog-header h2 {font-size:23px}
-  .food-dialog::backdrop {background:#14254466}
 }
 
 @media(max-width:365px) {
@@ -246,7 +225,6 @@
   .day-toolbar .date-label svg {display:none}
   .snapshot-avatar .avatar {height:34px;width:34px}
   .person-snapshot>header {gap:6px}
-  .snapshot-actions {gap:2px}
   .snapshot-diary {font-size:11px}
   .person-snapshot .plan-short {display:block;line-height:1.4}
   .person-snapshot .plan-short .plan-separator {display:none}

@@ -4,7 +4,6 @@ import { House, ChartNoAxesCombined, Utensils, Dumbbell, Scale } from 'lucide-re
 import { today } from '../lib/data';
 import { dateAt, weekDates } from '../lib/overview';
 
-export const foodTabs = ['Food diary', 'Pantry', 'My recipes'];
 const destinations = [
   { name: 'Dashboard', short: 'Today', icon: House },
   { name: 'Overview', short: 'Overview', icon: ChartNoAxesCombined },
@@ -18,8 +17,6 @@ const titles: Record<string, string> = {
   'Food diary': 'อาหาร',
   Training: 'การฝึก',
   'Weight log': 'น้ำหนัก',
-  Pantry: 'ตู้วัตถุดิบ',
-  'My recipes': 'สูตรอาหาร',
   Settings: 'ตั้งค่า',
 };
 
@@ -31,7 +28,6 @@ export function compactTitle(tab: string, day: string) {
 }
 
 export function AppNavigation({ tab, navigate }: { tab: string; navigate: (name: string) => void }) {
-  const active = foodTabs.includes(tab) ? 'Food diary' : tab;
   const [typing, setTyping] = useState(false);
 
   // The on-screen keyboard can cover a fixed bar or push it over a numeric input.
@@ -61,8 +57,8 @@ export function AppNavigation({ tab, navigate }: { tab: string; navigate: (name:
       {destinations.map(({ name, short, icon: Icon }) => (
         <button
           key={name}
-          className={active === name ? 'selected' : ''}
-          aria-current={active === name ? 'page' : undefined}
+          className={tab === name ? 'selected' : ''}
+          aria-current={tab === name ? 'page' : undefined}
           onClick={() => navigate(name)}
         >
           <Icon size={17} aria-hidden="true" />

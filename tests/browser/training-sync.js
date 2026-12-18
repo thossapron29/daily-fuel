@@ -24,9 +24,7 @@ async (page) => {
   const tables = {
     profiles: people,
     entries: [],
-    recipes: [],
     weights: [],
-    pantry_items: [],
     import_receipts: [],
     fitness_profile_versions: [],
     workout_plans: [],
@@ -53,6 +51,10 @@ async (page) => {
     if (!tables[table]) {
       errors.push(table)
       return ok({}, 400)
+    }
+    if (table === 'entries' && method !== 'GET') {
+      errors.push('Unexpected direct diary write')
+      return ok({}, 403)
     }
     const rows = tables[table],
       params = url.searchParams
