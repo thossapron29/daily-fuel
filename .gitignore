@@ -13,3 +13,6 @@ design-system/*.png
 *.log
 output/playwright/
 .playwright-cli/
+supabase/.temp/
+__pycache__/
+*.pyc
