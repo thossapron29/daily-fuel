@@ -237,3 +237,9 @@ The two Playwright CLI scenarios run in fresh browser contexts with synthetic da
 - For `tests/browser/training-sync.js`, restart the same local server with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3379`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture-public` and an empty legacy anon key. Playwright intercepts the local fixture requests, tests offline recording and completion, and simulates a lost acknowledgement.
 
 Run `playwright-cli run-code --filename=tests/browser/training-demo.js` or the corresponding sync file while its server is active. Keep these files as expressions without a trailing semicolon for the CLI.
+
+### Responsive PWA layout
+
+The same workspace uses a fixed five-tab bar up to 1024 CSS pixels wide and a top navigation row on larger screens. The compact Today view includes a week picker and a separate manual meal button on each profile. Existing URLs still work, including Food subpages. Installed mode keeps the same offline limits described above.
+
+Run `playwright-cli run-code --filename=tests/browser/mobile-shell.js` against the local demo configuration above in Chromium. The test checks safe areas, tap targets, scroll clearance, active tabs, history navigation, date selection and recording a meal for the intended person. Use a production build on localhost to check service worker registration and the generic offline page.

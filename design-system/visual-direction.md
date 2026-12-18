@@ -39,7 +39,15 @@ The app uses lightweight `*-animated.svg` variants. The cook's spoon stirs sligh
 - Overview, forms and the Settings connection card use aligned containers and the same card spacing.
 - Verify 375, 768, 1024 and 1440 px, including long meal/profile names and over-goal nutrient values.
 
-The shared Dashboard now uses `app/household-dashboard.css`: two equal profile cards, independent daily targets, then a paired data-coverage section, diaries and reflections. The Dashboard header displays both names rather than a profile toggle. At 700 px and below the cards stack. Coverage bars encode known entry counts, not nutrient intake or accuracy; partial nutrient sums explicitly say they are only the known amount. Source counts and expandable missing-value lists support inspection. Illustrations occupy reserved space in section headings.
+### Mobile navigation and the installed app
+
+At widths up to 1024 px, `app/mobile-shell.css` places the five primary destinations in one fixed bottom bar. Keep the selected destination butter on navy, with an icon and a short label. Use the same navigation elements at larger widths in the desktop header. Both recipe and pantry views belong to Food. Settings and the current profile stay at the top. The PWA uses the same routes and browser history.
+
+Reserve enough space below the final action for the bar and device inset. The OS keyboard and native dialogs take priority during entry. On Today, the Monday-to-Sunday strip, date picker and arrows update the same selected date. Both profiles stay visible and each plus button opens that person's meal form. On small screens, show the selected workout section as an underlined tab so it is distinct from the primary navigation.
+
+### Shared dashboard
+
+The shared Dashboard uses `app/household-dashboard.css`: two equal profile cards, independent daily targets, then a paired data-coverage section, diaries and reflections. The Dashboard header displays both names rather than a profile toggle. At 700 px and below the cards stack. Coverage bars encode known entry counts, not nutrient intake or accuracy; partial nutrient sums explicitly say they are only the known amount. Source counts and expandable missing-value lists support inspection. Illustrations occupy reserved space in section headings.
 
 ## Shared rules
 
