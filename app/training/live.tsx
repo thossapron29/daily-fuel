@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Check, Plus, Timer, ArrowRightLeft } from 'lucide-react';
+import {
+  Check,
+  Plus,
+  Timer,
+  ArrowRightLeft,
+  Flag,
+  ArrowRight,
+  HeartPulse,
+  SkipForward,
+} from 'lucide-react';
 import { allowed, exercise, conventions } from '../../lib/training/catalog';
 import { type Scope, scopeKey } from '../../lib/training/storage';
 import type { Fitness } from '../../lib/training/profile';
@@ -88,6 +97,9 @@ export default function Live({
     if (session.ended_at && status === 'saved') onComplete();
   }, [session.ended_at, status, onComplete]);
   const active = b.state === 'open';
+  const doneCount = b.sets.filter((row) => row.done).length;
+  const complete = active && doneCount === b.sets.length;
+  const canReviewHere = complete && index === w.blocks.length - 1;
   const locked = status === 'conflict' || !!session.ended_at;
   const count = w.blocks.reduce((n, z) => n + z.sets.filter((s) => s.done).length, 0);
   useEffect(() => {
@@ -138,17 +150,23 @@ export default function Live({
       go(index + 1);
     });
   }
+  function reviewWorkout() {
+    fail('');
+    showReview(true);
+    window.scrollTo(0, 0);
+  }
   function field(row: SetLog, key: 'kg' | 'reps' | 'other' | 'rpe', label: string) {
     return (
       <input
         aria-label={label + ' เซ็ต ' + (b.sets.indexOf(row) + 1)}
         type="number"
         inputMode={key === 'kg' ? 'decimal' : 'numeric'}
-        min={0}
+        min={key === 'rpe' ? 1 : 0}
+        max={key === 'rpe' ? 10 : undefined}
         step={key === 'kg' ? 'any' : 1}
         value={row[key]}
         disabled={!active || row.done}
-        placeholder="–"
+        placeholder={key === 'rpe' && active && !row.done ? '1–10' : '–'}
         onChange={(e) =>
           update({ sets: b.sets.map((y) => (row === y ? { ...y, [key]: e.target.value } : y)) })
         }
@@ -209,9 +227,16 @@ export default function Live({
             />
             <fieldset className="train-stack" disabled={locked}>
               <div>
-                <span className="eyebrow">
-                  ท่า {index + 1} / {w.blocks.length}
-                </span>
+                <div className="train-line exercise-progress">
+                  <span>
+                    ท่า {index + 1} จาก {w.blocks.length}
+                  </span>
+                  {active && (
+                    <span aria-live="polite">
+                      {complete ? 'ครบแล้ว' : 'ทำแล้ว'} {doneCount}/{b.sets.length} เซ็ต
+                    </span>
+                  )}
+                </div>
                 <div className="train-demo">
                   <Movement item={x} />
                   <div>
@@ -221,7 +246,14 @@ export default function Live({
                 </div>
               </div>
               <div className="train-hint">
-                <b>แผน · {targets(b.target)}</b>
+                <b>
+                  {b.slot === null
+                    ? 'เป้าหมาย'
+                    : b.actual.exercise === b.target.options[0]?.exercise
+                      ? 'แผน'
+                      : 'แผนเดิม'}{' '}
+                  · {targets(b.target)}
+                </b>
                 <p>
                   {b.actual.kg !== null ? 'เริ่มที่ ' + b.actual.kg + ' ' : ''}
                   {conventions[x.convention]}
@@ -258,7 +290,7 @@ export default function Live({
                   <span>{x.unilateral ? 'ซ้าย' : 'ครั้ง'}</span>
                   {x.unilateral && <span>ขวา</span>}
                   <span>RPE</span>
-                  <span>จบ</span>
+                  <span>เสร็จ</span>
                 </div>
                 {b.sets.map((row, i) => (
                   <div key={row.id} className={row.done ? 'done' : ''}>
@@ -275,12 +307,13 @@ export default function Live({
                       disabled={!active}
                       onClick={() => attempt(() => change(markSet(w, index, i, fitness, Date.now())))}
                     >
-                      <Check size={21} />
+                      <span aria-hidden="true">{row.done && <Check size={20} strokeWidth={3} />}</span>
                     </button>
                   </div>
                 ))}
               </div>
               {error && <p role="alert">{error}</p>}
+              {active && <small className="rpe-note">RPE คือความหนักที่รู้สึก 1–10 เว้นว่างได้</small>}
               {active && (
                 <>
                   <div className="train-line">
@@ -294,33 +327,42 @@ export default function Live({
                     </button>
                     {index < w.blocks.length - 1 && (
                       <button className="primary" onClick={() => go(index + 1)}>
-                        ท่าถัดไป
+                        ท่าถัดไป <ArrowRight size={16} />
+                      </button>
+                    )}
+                    {canReviewHere && (
+                      <button className="primary" onClick={reviewWorkout}>
+                        <Flag size={16} /> จบการฝึก
                       </button>
                     )}
                   </div>
-                  <details key={b.id}>
+                  {!complete && (
+                    <details className="exercise-action" key={b.id}>
+                      <summary>
+                        <ArrowRightLeft size={15} /> เปลี่ยนท่า / เครื่องไม่ว่าง
+                      </summary>
+                      <div className="train-stack">
+                        <small>เก็บเซ็ตที่จบแล้วไว้กับท่าเดิม</small>
+                        {b.target.options
+                          .filter((o) => o.exercise !== x.id && allowed(exercise(o.exercise), fitness))
+                          .map((o) => (
+                            <button className="secondary" key={o.exercise} onClick={() => replace(o)}>
+                              {exercise(o.exercise).name} · {kgLabel(o)}
+                            </button>
+                          ))}
+                        <PickExercise
+                          profile={fitness}
+                          label="เปลี่ยนเป็นท่าอื่น"
+                          skip={[x.id]}
+                          onPick={(id) => replace(option(id))}
+                        />
+                      </div>
+                    </details>
+                  )}
+                  <details className="exercise-action" key={'pain' + b.id}>
                     <summary>
-                      <ArrowRightLeft size={15} /> เปลี่ยนท่า / เครื่องไม่ว่าง
+                      <HeartPulse size={17} /> รายงานอาการเจ็บ {b.severity && ' · ' + b.severity + '/10'}
                     </summary>
-                    <div className="train-stack">
-                      <small>เก็บเซ็ตที่จบแล้วไว้กับท่าเดิม</small>
-                      {b.target.options
-                        .filter((o) => o.exercise !== x.id && allowed(exercise(o.exercise), fitness))
-                        .map((o) => (
-                          <button className="secondary" key={o.exercise} onClick={() => replace(o)}>
-                            {exercise(o.exercise).name} · {kgLabel(o)}
-                          </button>
-                        ))}
-                      <PickExercise
-                        profile={fitness}
-                        label="เปลี่ยนเป็นท่าอื่น"
-                        skip={[x.id]}
-                        onPick={(id) => replace(option(id))}
-                      />
-                    </div>
-                  </details>
-                  <details key={'pain' + b.id}>
-                    <summary>รายงานอาการเจ็บ {b.severity && ' · ' + b.severity + '/10'}</summary>
                     <div className="train-fields">
                       <label>
                         ตำแหน่ง
@@ -344,46 +386,40 @@ export default function Live({
                       </label>
                     </div>
                   </details>
-                  {skipping ? (
-                    <div className="train-stack">
-                      <label>
-                        เหตุผลที่ข้าม
-                        <input
-                          maxLength={200}
-                          value={b.reason}
-                          onChange={(e) => update({ reason: e.target.value })}
-                        />
-                      </label>
-                      <div className="train-choices">
-                        <button
-                          onClick={() => {
-                            update({ state: 'skipped' });
-                            go(Math.min(index + 1, w.blocks.length - 1));
-                          }}
-                        >
-                          ยืนยันข้ามท่า
-                        </button>
-                        <button onClick={() => skip(false)}>ยกเลิก</button>
+                  {!complete &&
+                    (skipping ? (
+                      <div className="train-stack">
+                        <label>
+                          เหตุผลที่ข้าม
+                          <input
+                            maxLength={200}
+                            value={b.reason}
+                            onChange={(e) => update({ reason: e.target.value })}
+                          />
+                        </label>
+                        <div className="train-choices">
+                          <button
+                            onClick={() => {
+                              update({ state: 'skipped' });
+                              go(Math.min(index + 1, w.blocks.length - 1));
+                            }}
+                          >
+                            ยืนยันข้ามท่า
+                          </button>
+                          <button onClick={() => skip(false)}>ยกเลิก</button>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <button className="textbutton" onClick={() => skip(true)}>
-                      ข้ามท่าที่เหลือ
-                    </button>
-                  )}
+                    ) : (
+                      <button className="textbutton" onClick={() => skip(true)}>
+                        <SkipForward size={16} /> ข้ามเซ็ตที่เหลือของท่านี้
+                      </button>
+                    ))}
                 </>
               )}
             </fieldset>
-            {!locked && (
-              <button
-                className="primary"
-                onClick={() => {
-                  fail('');
-                  showReview(true);
-                  window.scrollTo(0, 0);
-                }}
-              >
-                จบการฝึก
+            {!locked && !canReviewHere && (
+              <button className="primary" onClick={reviewWorkout}>
+                <Flag size={16} /> จบการฝึก
               </button>
             )}
           </>

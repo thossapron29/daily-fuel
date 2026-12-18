@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { BookOpen, SlidersHorizontal } from 'lucide-react';
-import {TrainingIcon} from '../section-icons';
+import { TrainingIcon } from '../section-icons';
 import type { Profile } from '../../lib/nutrition';
 import { exercises, conventions, equipment, allowed, alternatives } from '../../lib/training/catalog';
 import type { FitnessVersion, Fitness } from '../../lib/training/profile';
@@ -126,7 +126,7 @@ export default function Training({
         <div className="train-choices train-tabs">
           {work && (
             <button aria-pressed={view === 'live'} onClick={() => show('live')}>
-              เล่นต่อ
+              {view === 'live' ? 'กำลังฝึก' : 'ฝึกต่อ'}
             </button>
           )}
           {tabs.map(({ key, name, icon: Icon }) => (
@@ -157,7 +157,7 @@ export default function Training({
           plans={plans}
           onChange={setPlans}
           onStart={async (row) => {
-            if (work) throw Error('มีการฝึกที่ยังไม่จบ กดเล่นต่อก่อนเริ่มแผนใหม่');
+            if (work) throw Error('มีการฝึกที่ยังไม่จบ เลือก “ฝึกต่อ” เพื่อกลับไปจบการฝึกก่อน');
             const session = await beginSession(scope, row);
             setWork({ session });
             show('live');

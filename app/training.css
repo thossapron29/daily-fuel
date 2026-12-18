@@ -285,17 +285,78 @@
   appearance: none;
 }
 .train-sets button {
-  background: #fff;
-  border-radius: 13px;
-  color: var(--primary);
-  border: 1px solid var(--primary);
   display: grid;
   place-items: center;
+  padding: 0;
+  background: transparent;
+  border-radius: 12px;
 }
-.train-sets .done button {
+.train-sets button > span {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 2px solid #8191af;
+  background: var(--paper);
+}
+.train-sets button[aria-checked='true'] > span {
+  border-color: var(--primary);
   background: var(--primary);
   color: white;
 }
+.train-sets input::placeholder {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.train-live .rpe-note {
+  margin-top: calc(0px - var(--gap) + 2px);
+  font-size: 12px;
+}
+.exercise-progress {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+.exercise-progress span:last-child {
+  color: var(--primary);
+}
+.exercise-action summary {
+  min-height: 44px;
+}
+.exercise-action summary svg {
+  vertical-align: middle;
+  margin-inline: 3px;
+}
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plan-actions button {
+  flex: 1 0 auto;
+  font-size: 14px;
+  padding: 10px 14px;
+}
+.training .train-plan .train-tag {
+  white-space: nowrap;
+}
+.train-plan > .train-line b {
+  min-width: 0;
+}
+.training .train-plan > .train-line {
+  column-gap: 6px;
+}
+.training .train-plan > .train-line .train-choices {
+  gap: 4px;
+}
+.training .train-plan > .train-line .train-choices button {
+  min-width: 44px;
+  padding: 6px;
+}
+
 .train-sets .done input:disabled {
   color: var(--primary);
   background: var(--blue-soft);
@@ -379,10 +440,6 @@
   color: var(--ink);
   border-radius: 12px;
   padding: 8px 12px;
-}
-.training .train-live .train-sets button[aria-checked='true'] {
-  background: var(--primary);
-  color: white;
 }
 .shell:has(.train-live) .train-tabs [aria-pressed='true'] {
   background: var(--primary);

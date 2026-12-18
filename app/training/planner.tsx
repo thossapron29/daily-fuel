@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Plus, Trash2, CalendarDays } from 'lucide-react';
-import {TrainingIcon} from '../section-icons';
+import { ArrowDown, ArrowUp, Check, Plus, Trash2, CalendarDays, Play, PencilLine } from 'lucide-react';
+import { TrainingIcon } from '../section-icons';
 import { splits, exercise, conventions, type Split, type Limits } from '../../lib/training/catalog';
 import {
   choices,
@@ -155,7 +155,7 @@ function ItemEditor({
         ))}
       </div>
       <details>
-        <summary>ท่าสำรอง ({item.options.length}/3 รวมท่าหลัก)</summary>
+        <summary>ท่าสำรอง ({item.options.length - 1}/2)</summary>
         <div className="train-stack">
           {item.options.slice(1).map((o, i) => editor(o, i + 1))}
           {item.options.length < 3 && (
@@ -235,7 +235,7 @@ export function Planner({
             {fitness.data.gym || 'ยิมของฉัน'} · {fitness.data.days} วัน / สัปดาห์ ·{' '}
             {fitness.data.minutes} นาที / ครั้ง
           </p>
-          <button className="primary" onClick={() => begin()}>
+          <button className={plans.length ? 'secondary' : 'primary'} onClick={() => begin()}>
             <Plus size={18} />
             สร้างแผนฝึก
           </button>
@@ -257,16 +257,20 @@ export function Planner({
                 <span className="train-tag">{row.approved ? 'ยืนยันแล้ว' : 'ฉบับร่าง'}</span>
               </div>
               <small>
-                {row.data.date} · {row.data.split} · {row.data.items.length} ท่า
+                {new Date(row.data.date + 'T12:00:00').toLocaleDateString('th-TH', {
+                  dateStyle: 'medium',
+                })}{' '}
+                · {row.data.title !== row.data.split && row.data.split + ' · '}
+                {row.data.items.length} ท่า · {row.data.items.reduce((n, it) => n + it.sets, 0)} เซ็ต
               </small>
               <details>
                 <summary>รายละเอียด</summary>
                 <PlanSummary plan={row.data} />
               </details>
-              <div className="train-choices">
+              <div className="plan-actions">
                 {row.approved && (
                   <button
-                    aria-pressed="true"
+                    className="primary"
                     disabled={busy}
                     onClick={async () => {
                       lock(true);
@@ -279,11 +283,12 @@ export function Planner({
                       }
                     }}
                   >
-                    เริ่มฝึก
+                    <Play size={16} fill="currentColor" /> เริ่มฝึก
                   </button>
                 )}
-                <button onClick={() => begin(row)}>
-                  {row.approved ? 'แก้เป็นแผนใหม่' : 'แก้ไขร่าง'}
+                <button className={row.approved ? 'secondary' : 'primary'} onClick={() => begin(row)}>
+                  <PencilLine size={16} />
+                  {row.approved ? 'ทำสำเนาและแก้ไข' : 'แก้ไขร่าง'}
                 </button>
               </div>
             </article>
@@ -330,7 +335,7 @@ export function Planner({
       const row = await savePlan(scope, fitness, current, approved, source);
       onChange([row, ...plans.filter((x) => x.id !== row.id)]);
       set(null);
-      tell(approved ? 'ยืนยันแผนแล้ว' : 'บันทึกร่างแล้ว');
+      tell(approved ? 'ยืนยันแผนแล้ว กดเริ่มฝึกเพื่อบันทึกเซ็ต' : 'บันทึกร่างแล้ว');
       window.scrollTo(0, 0);
     } catch (e) {
       fail((e as Error).message);
@@ -382,7 +387,7 @@ export function Planner({
                 <input type="date" value={plan.date} onChange={(e) => patch({ date: e.target.value })} />
               </label>
             </div>
-            <p>เลือกท่าหลักก่อน ปรับน้ำหนักของท่าสำรองแต่ละท่าได้แยกกัน</p>
+            <p>เลือกท่าหลัก แล้วปรับน้ำหนักท่าสำรองแยกกันได้</p>
             {items.map((item, i) => (
               <article className="train-stack train-plan" key={i}>
                 <div className="train-line">

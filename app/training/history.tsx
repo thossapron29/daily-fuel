@@ -39,7 +39,7 @@ function Stats({ work }: { work: Workout }) {
       </div>
       <div>
         <b>{bodyReps}</b>
-        <small>ครั้งน้ำหนักตัว</small>
+        <small>ครั้งที่ใช้น้ำหนักตัว</small>
       </div>
     </div>
   );
@@ -73,7 +73,7 @@ function Actual({ work }: { work: Workout }) {
   );
 }
 const scores = [
-  ['rpe', 'RPE ทั้งครั้ง'],
+  ['rpe', 'ความหนัก (RPE)'],
   ['energy', 'พลังงาน'],
   ['fatigue', 'ความล้า'],
   ['severity', 'ระดับความเจ็บ'],
