@@ -105,16 +105,69 @@ async (page) => {
     await click('Sign in')
     await p.getByLabel('เป้าหมายการฝึก').fill('ฝึกกล้ามเนื้อ')
     await click('บันทึกโปรไฟล์ฝึก')
-    await click('สร้างแผนฝึก')
-    await p.getByLabel('เพิ่มท่า').selectOption('chest')
-    await p.getByPlaceholder('ระบุภายหลัง').first().fill('40')
-    await p.getByPlaceholder('เช่น A1').first().fill('A1')
-    await p.getByText('ท่าสำรอง (', { exact: false }).first().click()
-    await p.getByPlaceholder('ระบุภายหลัง').nth(1).fill('10')
+    let aiRequests = 0
+    await p.route('**/api/training-plan', async (route) => {
+      const req = route.request()
+      const args = req.postDataJSON()
+      if (
+        req.method() !== 'POST' ||
+        req.headers().authorization !== 'Bearer fixture' ||
+        args.profileId !== people[0].id ||
+        args.fitnessId !== tables.fitness_profile_versions[0].id ||
+        args.split !== 'Push' ||
+        args.minutes !== 35 ||
+        Object.keys(args).length !== 5
+      )
+        errors.push('Unexpected AI request')
+      aiRequests++
+      if (aiRequests === 1) {
+        if (args.readiness !== 'light') errors.push('Light day missing')
+        return route.fulfill({ status: 503, json: { error: 'AI ยังไม่พร้อมใช้งาน' } })
+      }
+      if (args.readiness !== 'normal') errors.push('Unexpected readiness')
+      const plan = {
+        origin: 'ai',
+        title: 'Push',
+        split: 'Push',
+        date: '2026-12-18',
+        items: [
+          {
+            sets: 3,
+            reps: 10,
+            rest: 90,
+            rpe: 6,
+            note: 'ดันไปด้านหน้าแล้วค่อย ๆ ผ่อนกลับ',
+            options: [
+              { exercise: 'chest', station: 'A1', kg: 40 },
+              { exercise: 'db-chest', station: '', kg: 10 },
+            ],
+          },
+        ],
+      }
+      return route.fulfill({ json: { plan, estimatedMinutes: 6, historyCount: 2 } })
+    })
+    await p.getByLabel('รูปแบบการฝึก').selectOption('Push')
+    await p.getByLabel('เวลาที่มี (นาที)').fill('35')
+    await click('วันนี้ขอเบา ๆ')
+    await click('สร้างแผนด้วย AI')
+    await see('AI ยังไม่พร้อมใช้งาน')
+    await click('ฝึกปกติ')
+    await click('สร้างแผนด้วย AI')
+    await see('ตรวจแผนก่อนยืนยัน')
+    if (tables.workout_plans.length || tables.workout_sessions.length)
+      throw Error('AI saved without confirmation')
+    await click('แก้ไขแผน')
+    await p.getByLabel('ชื่อแผน').fill('Push · แก้ไข')
     await click('ตรวจแผน')
-    await click('ยืนยันแผน')
-    await click('เริ่มฝึก')
+    await click('ยืนยันและเริ่มฝึก')
     await see('บันทึกแล้ว')
+    if (
+      aiRequests !== 2 ||
+      tables.workout_plans.length !== 1 ||
+      tables.workout_plans[0].data.title !== 'Push · แก้ไข' ||
+      !tables.workout_plans[0].approved
+    )
+      throw Error('AI review flow failed')
     await ctx.setOffline(true)
     await p.getByLabel('จบเซ็ต 1', { exact: true }).click()
     await p.getByLabel('จบเซ็ต 2', { exact: true }).click()

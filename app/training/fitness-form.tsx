@@ -59,7 +59,11 @@ export default function FitnessForm({
         <div>
           <span className="eyebrow">TRAINING PROFILE</span>
           <h2>การฝึกของ{person.name}</h2>
-          {!initial && <p>ตั้งค่าเป้าหมาย อุปกรณ์ และข้อจำกัดก่อนสร้างแผนแรก</p>}
+          {!initial && (
+            <p>
+              ตั้งเป้าหมาย เลือกอุปกรณ์และข้อจำกัด แล้วบันทึกโปรไฟล์เพื่อสร้างแผนด้วย AI หรือจัดแผนเอง
+            </p>
+          )}
           <p>
             {person.age} ปี · {person.height} ซม. · {person.weight} กก. จาก Settings
           </p>

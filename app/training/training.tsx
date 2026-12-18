@@ -152,6 +152,8 @@ export default function Training({
       )}
       {fitness && view === 'plans' && (
         <Planner
+          name={person.name}
+          canStart={!work}
           scope={scope}
           fitness={fitness}
           plans={plans}

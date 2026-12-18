@@ -21,7 +21,7 @@ async (page) => {
     await size('Profile')
     await p.getByLabel('เป้าหมายการฝึก').fill('ฝึกกล้ามเนื้อ')
     await click('บันทึกโปรไฟล์ฝึก')
-    await click('สร้างแผนฝึก')
+    await click('จัดแผนเอง')
     await p.getByLabel('เพิ่มท่า').selectOption('chest')
     await size('Plan')
     await p.getByPlaceholder('ระบุภายหลัง').first().fill('40')

@@ -1,6 +1,16 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Plus, Trash2, CalendarDays, Play, PencilLine } from 'lucide-react';
-import { TrainingIcon } from '../section-icons';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Sparkles,
+  Trash2,
+  CalendarDays,
+  Play,
+  PencilLine,
+} from 'lucide-react';
+import AiPlanner from './ai-planner';
+import type { PlanResult } from '../../lib/training/generation';
 import { splits, exercise, conventions, type Split, type Limits } from '../../lib/training/catalog';
 import {
   choices,
@@ -19,10 +29,16 @@ import type { FitnessVersion } from '../../lib/training/profile';
 import type { Scope } from '../../lib/training/storage';
 const dateInBangkok = () =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date());
-export const kgLabel = (o: Option) =>
-  [o.station, o.kg === null ? '' : o.kg, conventions[exercise(o.exercise).convention]]
-    .filter((x) => x !== '')
-    .join(' · ');
+export function kgLabel(o: Option) {
+  const unit = conventions[exercise(o.exercise).convention];
+  const load =
+    exercise(o.exercise).gear === 'body'
+      ? unit
+      : o.kg === null
+        ? 'ระบุน้ำหนักเมื่อฝึก (' + unit + ')'
+        : o.kg + ' ' + unit;
+  return [o.station, load].filter(Boolean).join(' · ');
+}
 export function targets(i: PlanItem) {
   return (
     i.sets +
@@ -182,13 +198,18 @@ export function PlanSummary({ plan }: { plan: Plan }) {
         <li key={i}>
           <strong>{exercise(item.options[0].exercise).name}</strong>
           <p>{targets(item)}</p>
-          {item.options.map((o, k) => (
-            <small key={o.exercise}>
-              {k ? 'สำรอง · ' + exercise(o.exercise).name + ' · ' : ''}
-              {kgLabel(o)}
-            </small>
-          ))}
+          <small>{kgLabel(item.options[0])}</small>
           {item.note && <p>{item.note}</p>}
+          {item.options.length > 1 && (
+            <details className="plan-alternatives">
+              <summary>ท่าสำรอง {item.options.length - 1} ท่า</summary>
+              {item.options.slice(1).map((o) => (
+                <small key={o.exercise}>
+                  {exercise(o.exercise).name} · {kgLabel(o)}
+                </small>
+              ))}
+            </details>
+          )}
         </li>
       ))}
     </ol>
@@ -196,6 +217,8 @@ export function PlanSummary({ plan }: { plan: Plan }) {
 }
 export function Planner({
   scope,
+  name,
+  canStart,
   fitness,
   plans,
   onChange,
@@ -203,11 +226,14 @@ export function Planner({
 }: {
   onStart: (row: SavedPlan) => Promise<void>;
   scope: Scope;
+  name: string;
+  canStart: boolean;
   fitness: FitnessVersion;
   plans: SavedPlan[];
   onChange: (rows: SavedPlan[]) => void;
 }) {
   const [plan, set] = useState<Plan | null>(null);
+  const [suggestion, suggest] = useState<PlanResult>();
   const [source, edit] = useState<SavedPlan>();
   const [error, fail] = useState('');
   const [review, preview] = useState(false);
@@ -216,6 +242,7 @@ export function Planner({
   const [notice, tell] = useState('');
   function begin(saved?: SavedPlan) {
     const split = fitness.data.split;
+    suggest(undefined);
     edit(saved);
     preview(false);
     fail('');
@@ -226,20 +253,22 @@ export function Planner({
   if (!plan)
     return (
       <div className="train-grid">
-        <div className="panel train-stack train-intro">
-          <span className="eyebrow">
-            <TrainingIcon size={20} /> TRAINING
-          </span>
-          <h2>{fitness.data.goal}</h2>
-          <p>
-            {fitness.data.gym || 'ยิมของฉัน'} · {fitness.data.days} วัน / สัปดาห์ ·{' '}
-            {fitness.data.minutes} นาที / ครั้ง
-          </p>
-          <button className={plans.length ? 'secondary' : 'primary'} onClick={() => begin()}>
-            <Plus size={18} />
-            สร้างแผนฝึก
-          </button>
-        </div>
+        <AiPlanner
+          scope={scope}
+          name={name}
+          fitness={fitness}
+          busy={busy}
+          onManual={() => begin()}
+          onPlan={(result) => {
+            edit(undefined);
+            suggest(result);
+            tell('');
+            fail('');
+            set(result.plan);
+            preview(true);
+            window.scrollTo(0, 0);
+          }}
+        />
         <div className="panel train-stack">
           <div>
             <span className="eyebrow">
@@ -249,11 +278,18 @@ export function Planner({
           </div>
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
-          {!plans.length && <p>ยังไม่มีแผน เลือกท่าและกำหนดจำนวนเซ็ตสำหรับการฝึกครั้งแรก</p>}
+          {!plans.length && <p>แผนที่บันทึกไว้จะปรากฏที่นี่</p>}
           {plans.map((row) => (
             <article key={row.id} className="train-stack train-plan">
               <div className="train-line">
-                <b>{row.data.title}</b>
+                <b>
+                  {row.data.title}{' '}
+                  {row.data.origin === 'ai' && (
+                    <span className="plan-ai-label">
+                      <Sparkles size={13} /> AI
+                    </span>
+                  )}
+                </b>
                 <span className="train-tag">{row.approved ? 'ยืนยันแล้ว' : 'ฉบับร่าง'}</span>
               </div>
               <small>
@@ -319,6 +355,7 @@ export function Planner({
     );
   const current = plan;
   const patch = (values: Partial<Plan>) => {
+    suggest(undefined);
     set({ ...current, ...values });
     fail('');
   };
@@ -328,15 +365,17 @@ export function Planner({
     next.splice(to, 0, ...next.splice(index, 1));
     patch({ items: next });
   }
-  async function save(approved: boolean) {
+  async function save(approved: boolean, start = false) {
     if (busy) return;
     lock(true);
     try {
       const row = await savePlan(scope, fitness, current, approved, source);
       onChange([row, ...plans.filter((x) => x.id !== row.id)]);
+      fail('');
       set(null);
       tell(approved ? 'ยืนยันแผนแล้ว กดเริ่มฝึกเพื่อบันทึกเซ็ต' : 'บันทึกร่างแล้ว');
       window.scrollTo(0, 0);
+      if (start) await onStart(row);
     } catch (e) {
       fail((e as Error).message);
     } finally {
@@ -346,13 +385,32 @@ export function Planner({
   return (
     <div className="train-grid">
       <div className="panel train-stack">
+        {plan.origin === 'ai' && (
+          <span className="plan-ai-label">
+            <Sparkles size={16} /> แผนจาก AI · {name}
+          </span>
+        )}
         <h2>{review ? 'ตรวจแผนก่อนยืนยัน' : 'จัดแผนฝึก'}</h2>
         {review ? (
           <div>
             <strong>{plan.title}</strong>
             <p>
-              {plan.date} · {plan.split}
+              {new Date(plan.date + 'T12:00:00').toLocaleDateString('th-TH', { dateStyle: 'medium' })}
+              {plan.title !== plan.split && ' · ' + plan.split} · {items.length} ท่า
             </p>
+            {suggestion && (
+              <div className="ai-review-note">
+                <b>ประมาณ {suggestion.estimatedMinutes} นาที</b>
+                <p>
+                  {suggestion.historyCount
+                    ? 'ใช้ประวัติฝึก ' + suggestion.historyCount + ' ครั้งล่าสุดในช่วง 28 วัน'
+                    : 'ยังไม่มีประวัติในช่วง 28 วัน ใช้เป้าหมายและอุปกรณ์จากโปรไฟล์'}
+                </p>
+                <small>
+                  ตรวจท่าและเครื่องก่อนเริ่ม น้ำหนักอ้างอิงมาจากเซ็ตที่เคยทำ หากไม่มีค่าให้ระบุเมื่อฝึก
+                </small>
+              </div>
+            )}
             <PlanSummary plan={plan} />
           </div>
         ) : (
@@ -436,9 +494,19 @@ export function Planner({
         {error && <p role="alert">{error}</p>}
         {review ? (
           <>
-            <button className="primary" disabled={busy} onClick={() => save(true)}>
+            {plan.origin === 'ai' && canStart && (
+              <button className="primary" disabled={busy} onClick={() => save(true, true)}>
+                <Play size={17} fill="currentColor" />
+                ยืนยันและเริ่มฝึก
+              </button>
+            )}
+            <button
+              className={plan.origin === 'ai' && canStart ? 'secondary' : 'primary'}
+              disabled={busy}
+              onClick={() => save(true)}
+            >
               <Check size={18} />
-              ยืนยันแผน
+              {plan.origin === 'ai' ? 'ยืนยันแผนไว้ก่อน' : 'ยืนยันแผน'}
             </button>
             <button
               className="secondary"

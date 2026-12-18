@@ -259,7 +259,10 @@ export default function Live({
                   {conventions[x.convention]}
                   {b.actual.station ? ' · ' + b.actual.station : ''}
                 </p>
-                {b.target.note && <p>{b.target.note}</p>}
+                {b.target.note &&
+                  b.target.note !== exercise(b.target.options[0].exercise).instruction && (
+                    <p>{b.target.note}</p>
+                  )}
                 {last ? (
                   <details>
                     <summary>ครั้งก่อน · {localTime(last.date)}</summary>

@@ -145,7 +145,7 @@ The Dashboard reports coverage per nutrient (e.g. 2/6 records) and labels estima
 
 Verification: `npm test`, production build, `supabase/verify-extra-nutrients.sql` with full rollback, existing MCP/Actions regression checks, and isolated browser fixtures for 375/768/1024/1440 layouts, optional validation, clearing to unknown and known zero. No real diary entries are fabricated for this feature's tests.
 
-## Training • Milestones 0–1D
+## Training
 
 **Training** at `/training` uses the same sign-in and the same two profile UUIDs. Anyone using that login can read and edit training for both people. No fitness permissions are granted to existing MCP clients.
 
@@ -161,6 +161,20 @@ Check the existing schema first, run the migrations in a transaction on staging 
 
 The curated exercise catalog is in `lib/training/catalog.ts`. Keep stable exercise IDs, weight conventions and movement keys when extending it. The Node tests compare the SQL projection with that catalog. A session links to its approved plan with a composite key. Each session row holds a bounded JSONB snapshot with distinct UUIDs for actual exercises and sets. Changing exercises closes the old block and carries only the remaining set count forward. Completed sets keep the actual load and exercise. History uses the recorded session timestamps, including rest, and shows the original plan alongside actual results.
 
+### Generate a training plan
+
+Sign in, choose a profile and save its fitness settings once. In **Training → แผนฝึก**, the workout type and duration default to that profile. Choose a normal or light session and tap **สร้างแผนด้วย AI**. Review the suggestions, change any exercise or target, save for later or choose **ยืนยันและเริ่มฝึก**. Manual planning stays available under **จัดแผนเอง**. Generation itself never writes a plan or starts a session.
+
+`POST /api/training-plan` authenticates the Supabase bearer token, reads the selected profile's latest fitness version and up to eight completed sessions from the previous 28 days, and checks the version again before responding. The existing training tables and approval rules remain in use. The optional `origin: "ai"` marker sits inside the plan JSON. No database migration or new MCP grant is needed.
+
+Only the goal, experience, weekly frequency, eligible exercise catalog, time, readiness and selected performance summaries go to the OpenAI Responses API. The server excludes profile IDs, names, gym and station names, raw notes, trainer references and health text from the model input. The goal is free text, so keep private details out of that field. Use the explicit exclusion controls in the profile. Health notes are shown locally for review. Recorded pain on a specific exercise excludes its movement pattern from generated choices within the recent history window.
+
+Structured Outputs constrain exercise IDs and targets. Application code validates all choices, selects compatible alternatives and estimates duration including setup and rest between sets. The estimate excludes warm-up and cool-down. Starting loads can reference the first completed set of the same exercise when the target is comparable. Machines and cables require a station label and the same fitness version. A light session leaves loads blank. Review equipment and weight before training.
+
+Set `OPENAI_API_KEY` on the server. `OPENAI_TRAINING_MODEL` defaults to [gpt-5.4-mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini). The API uses `store: false` and logs model, status, token counts and estimated cost without prompts or workout content. Check [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data) for provider-side retention. The local demo has no authenticated AI requests.
+
+The training endpoint allows one in-flight request per account, four attempts per minute and 24 per rolling day per process. It retries one transient upstream 502, 503 or 504 within the same timeout. The optional `OPENAI_TRAINING_MONTHLY_USD` setting reserves an estimated cost before each provider request. Zero disables calls. Leave it empty for no local USD cap. The cost estimate uses the standard text rates for GPT-5.4 mini and its March 17 snapshot. A configured budget blocks unpriced models. These counters reset on server restarts and are independent across replicas, so they cannot enforce a shared monthly cap across Vercel instances or the nutrition endpoint.
+
 ### Using Training
 
 - Save each person's goals, available equipment and restrictions first. Explicit exclusions filter both main and substitute exercises. Free-text health notes are reminders only. Pain entries never clear an exclusion.
@@ -173,7 +187,7 @@ The curated exercise catalog is in `lib/training/catalog.ts`. Keep stable exerci
 The Playwright CLI scenarios run in fresh browser contexts with synthetic data on port 3317. Use an isolated local checkout. Create `output/playwright` for screenshots and open a Playwright CLI session with `playwright-cli open about:blank`.
 
 - For `tests/browser/training-demo.js`, start `pnpm dev --hostname 127.0.0.1 --port 3317` with the three public Supabase variables explicitly set to empty strings. This exercises the empty diary and ChatGPT link, profiles, planning, resume after refresh, exercise changes, completion and layout checks.
-- For `tests/browser/training-sync.js`, restart the same local server with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3379`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture-public` and an empty legacy anon key. Playwright intercepts the local fixture requests, tests offline recording and completion, and simulates a lost acknowledgement.
+- For `tests/browser/training-sync.js`, restart the same local server with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3379`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture-public` and an empty legacy anon key. Playwright intercepts the AI and Supabase requests, checks AI failure, plan review, edits and approval, tests offline recording and completion, and simulates a lost acknowledgement.
 
 Run `playwright-cli run-code --filename=tests/browser/training-demo.js` or the corresponding sync file while its server is active. Keep these files as expressions without a trailing semicolon for the CLI.
 
