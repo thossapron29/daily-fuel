@@ -33,7 +33,12 @@ export default function FitnessForm({
           max={max}
           required
           value={Number.isNaN(p[key]) ? '' : p[key]}
-          onChange={(e) => patch({ [key]: e.target.valueAsNumber })}
+          onChange={(e) =>
+            patch({
+              [key]: e.target.valueAsNumber,
+              ...(key === 'cardio' ? { cardioProposed: false } : {}),
+            })
+          }
         />
       </label>
     );
@@ -101,6 +106,14 @@ export default function FitnessForm({
           {numeric('days', 'วันฝึก / สัปดาห์', 1, 7)}
           {numeric('minutes', 'นาที / ครั้ง', 1, 600)}
         </div>
+        <label className="train-check">
+          <input
+            type="checkbox"
+            checked={p.combined ?? false}
+            onChange={(e) => patch({ combined: e.target.checked })}
+          />
+          รวมท่าขาในวัน Push และ Pull
+        </label>
         <label>
           ยิมประจำ
           <input maxLength={100} value={p.gym} onChange={(e) => patch({ gym: e.target.value })} />
@@ -124,6 +137,7 @@ export default function FitnessForm({
           <summary>คาร์ดิโอและประวัติความแข็งแรง</summary>
           <div className="train-stack">
             {numeric('cardio', 'เป้าคาร์ดิโอ (นาที / สัปดาห์)', 0, 10080)}
+            {p.cardioProposed && <small>ค่าเสนอจากประวัติ กรุณาทบทวนก่อนใช้เป็นเป้าหมาย</small>}
             <label>
               โซนหัวใจ (bpm)
               <input
@@ -175,13 +189,26 @@ export default function FitnessForm({
             ))}
           </div>
         </fieldset>
+        {!!p.historyBlocks?.length && (
+          <div className="train-hint">
+            <b>ท่าที่งดตามประวัติ</b>
+            <p>
+              {exercises
+                .filter((x) => p.historyBlocks?.includes(x.id))
+                .map((x) => x.name)
+                .join(' · ')}
+            </p>
+            <small>วันอื่นที่ไม่มีอาการจะไม่ปลดข้อจำกัดนี้เอง</small>
+          </div>
+        )}
         <details>
-          <summary>งดเฉพาะท่า ({p.blocked.length})</summary>
+          <summary>งดเฉพาะท่า ({new Set([...p.blocked, ...(p.historyBlocks ?? [])]).size})</summary>
           {exercises.map((x) => (
             <label className="train-check" key={x.id}>
               <input
                 type="checkbox"
-                checked={p.blocked.includes(x.id)}
+                disabled={p.historyBlocks?.includes(x.id)}
+                checked={p.blocked.includes(x.id) || !!p.historyBlocks?.includes(x.id)}
                 onChange={() => patch({ blocked: toggle(p.blocked, x.id) })}
               />
               {x.name}

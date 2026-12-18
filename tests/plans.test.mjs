@@ -16,7 +16,10 @@ const plan = () => ({
   items: [planItem('chest', fitness)],
 });
 test('database exercise metadata matches the application catalog', async () => {
-  const sql = await readFile(new URL('../supabase/workout-plans.sql', import.meta.url), 'utf8');
+  const sql = await readFile(
+    new URL('../supabase/migrations/20261218092926_training_exercise_variants.sql', import.meta.url),
+    'utf8',
+  );
   assert.ok(
     sql.includes(
       JSON.stringify(

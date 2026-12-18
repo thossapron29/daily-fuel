@@ -35,3 +35,11 @@ test('storage keys separate accounts and profile UUIDs', async () => {
     3,
   );
 });
+
+test('history exclusions apply to primary and substitute choices independently of symptom scores',()=>{
+ const p={...defaults(),historyBlocks:['db-chest','reverse-fly','negative-pullup']};
+ assert.equal(allowed(exercise('reverse-fly'),p),false);
+ assert.equal(allowed(exercise('negative-pullup'),p),false);
+ assert.ok(!alternatives(exercise('chest'),p).some(x=>x.id==='db-chest'));
+ assert.equal(allowed(exercise('reverse-fly'),defaults()),true);
+})

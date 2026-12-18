@@ -271,15 +271,107 @@ export const exercises = [
     'งอเข่า',
     'นั่งพิงพนัก งอเข่าดึงลูกกลิ้งลงแล้วค่อย ๆ ผ่อนกลับ',
   ),
+
+  movement(
+    'wide-lat',
+    'Wide Grip Lat Pulldown',
+    'ดึงลงจับกว้าง',
+    'machine',
+    'ปีกหลัง',
+    'หน้าแขน',
+    'ดึงแนวดิ่ง',
+    'จับบาร์กว้าง ดึงลงด้านหน้าลำตัวแล้วผ่อนกลับอย่างควบคุม',
+  ),
+  movement(
+    'v-row',
+    'V-Bar Pulley Row',
+    'ดึงหลังมือจับวี',
+    'cable',
+    'หลัง',
+    'หน้าแขน',
+    'ดึงแนวนอน',
+    'ดึงมือจับรูปตัววีเข้าหาลำตัวและคืนสายช้า ๆ',
+  ),
+  movement(
+    'leg-extension',
+    'Leg Extension',
+    'เหยียดขา',
+    'machine',
+    'ต้นขาหน้า',
+    'ต้นขา',
+    'เหยียดเข่า',
+    'ปรับแกนเครื่องให้ตรงระดับเข่า เหยียดขาแล้วผ่อนลง',
+  ),
+  movement(
+    'face-pull',
+    'Cable Rope Face Pull',
+    'ดึงเชือกเข้าหาใบหน้า',
+    'cable',
+    'ไหล่หลัง',
+    'หลังส่วนบน',
+    'ดึงเชือกเข้าหาใบหน้า',
+    'จับปลายเชือกทั้งสองด้าน ดึงเข้าหาใบหน้าอย่างควบคุม',
+  ),
+  movement(
+    'rope-hammer',
+    'Cable Rope Hammer Curl',
+    'งอศอกด้วยเชือก',
+    'cable',
+    'หน้าแขน',
+    'ปลายแขน',
+    'งอศอก',
+    'จับเชือกที่รอกล่างโดยหันฝ่ามือเข้าหากัน งอศอกแล้วค่อย ๆ ลดลง',
+  ),
+  movement(
+    'pec-deck',
+    'Pec Deck Fly',
+    'เครื่องบีบอก',
+    'machine',
+    'อก',
+    'ไหล่หน้า',
+    'หุบแขนแนวนอน',
+    'นั่งพิงพนัก หุบแขนเข้าหากันแล้วค่อย ๆ ผ่อนกลับ',
+  ),
+  {
+    ...movement(
+      'reverse-fly',
+      'Cable Reverse Fly',
+      'กางแขนเคเบิล',
+      'cable',
+      'ไหล่หลัง',
+      'หลังส่วนบน',
+      'กางแขนแนวนอน',
+      'แยกมือออกด้านข้างแล้วค่อย ๆ คืนสาย',
+    ),
+    convention: 'perSide' as const,
+  },
+  movement(
+    'negative-pullup',
+    'Negative Pull-up',
+    'โหนบาร์ช่วงลง',
+    'body',
+    'ปีกหลัง',
+    'หน้าแขน',
+    'ลดตัวจากบาร์',
+    'เริ่มจากตำแหน่งบนของบาร์แล้วค่อย ๆ ลดตัวลง',
+  ),
 ];
 export function exercise(id: string) {
   const item = exercises.find((x) => x.id === id);
   if (!item) throw Error('ไม่พบท่าในคลัง');
   return item;
 }
-export type Limits = { gear: Equipment[]; blocked: string[]; patterns: string[] };
+export type Limits = {
+  gear: Equipment[];
+  blocked: string[];
+  patterns: string[];
+  historyBlocks?: string[];
+};
 export const allowed = (item: Exercise, p: Limits) =>
-  p.gear.includes(item.gear) && !p.blocked.includes(item.id) && !p.patterns.includes(item.pattern);
+  p.gear.includes(item.gear) &&
+  !p.blocked.includes(item.id) &&
+  !p.historyBlocks?.includes(item.id) &&
+  !p.patterns.includes(item.pattern);
 export function alternatives(item: Exercise, p: Limits) {
   return exercises
     .filter((x) => x.id !== item.id && x.pattern === item.pattern && allowed(x, p))

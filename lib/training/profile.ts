@@ -10,6 +10,8 @@ export type Fitness = Limits & {
   zones: string;
   health: string;
   references: string;
+  combined?: boolean;
+  cardioProposed?: boolean;
 };
 export type FitnessVersion = { id: string; version: number; data: Fitness };
 export function defaults(): Fitness {

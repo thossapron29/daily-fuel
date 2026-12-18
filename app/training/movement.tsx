@@ -67,6 +67,18 @@ const diagrams: Record<string, Diagram> = {
     [56, 34, 57, 53, 58, 72, 31, 49, 38, 66, 32, 86],
     [56, 34, 36, 36, 43, 52, 31, 49, 38, 66, 32, 86],
   ],
+  'wide-lat': pulldown,
+  'v-row': row,
+  'rope-hammer': curl,
+  'face-pull': [
+    [33, 35, 52, 35, 70, 35, 34, 58, 60, 55, 82, 71],
+    [33, 35, 20, 34, 41, 25, 34, 58, 60, 55, 82, 71],
+  ],
+  'leg-extension': [
+    [32, 34, 44, 49, 33, 59, 34, 58, 59, 59, 55, 84],
+    [32, 34, 44, 49, 33, 59, 34, 58, 59, 59, 84, 59],
+    chair,
+  ],
   pulldown,
   'cable-lat': pulldown,
   curl,
@@ -91,7 +103,12 @@ function PoseFigure({ pose, ghost }: { pose: Pose; ghost?: boolean }) {
   const [sx, sy, ex, ey, hx, hy, cx, cy, kx, ky, fx, fy] = pose;
   const length = Math.hypot(sx - cx, sy - cy);
   return (
-    <g stroke={ghost ? 'var(--blue-line)' : 'var(--primary)'} fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <g
+      stroke={ghost ? 'var(--blue-line)' : 'var(--primary)'}
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <circle
         cx={sx + (10 * (sx - cx)) / length}
         cy={sy + (10 * (sy - cy)) / length}
@@ -115,7 +132,13 @@ export function Movement({ item }: { item: Exercise }) {
     >
       <path d="M8 89H92" stroke="var(--blue-line)" strokeWidth="2" />
       {diagram[2] && (
-        <path d={diagram[2]} stroke="var(--butter-ink)" fill="none" strokeWidth="4" strokeLinecap="round" />
+        <path
+          d={diagram[2]}
+          stroke="var(--butter-ink)"
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
       )}
       <PoseFigure pose={diagram[0]} ghost />
       <PoseFigure pose={diagram[1]} />
