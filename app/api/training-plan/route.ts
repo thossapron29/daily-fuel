@@ -7,6 +7,7 @@ import {
   PlanError,
   type TrainingHistory,
 } from '../../../lib/training/generation';
+import type { ArchiveRow } from '../../../lib/training/archive';
 import type { FitnessVersion } from '../../../lib/training/profile';
 import { reserveGeneration, startGeneration } from '../../../lib/training/ai-usage';
 
@@ -113,18 +114,36 @@ export async function POST(request: Request) {
     if (profiles[0].id !== args.fitnessId)
       throw new PlanError('โปรไฟล์มีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่', 409);
     const now = Date.now();
-    const history: TrainingHistory[] = await read(
-      '/rest/v1/workout_sessions?' +
-        new URLSearchParams({
+    async function readPages<T>(table: string, params: Record<string, string>) {
+      const rows: T[] = [];
+      for (let offset = 0; ; offset += 100) {
+        const query = new URLSearchParams({
           ...scoped,
-          select: 'ended_at,data,plan:workout_plans(fitness_id)',
-          order: 'ended_at.desc',
-          ended_at: 'gte.' + new Date(now - 28 * 86400000).toISOString(),
-          limit: '8',
-        }),
-    );
-    if (!Array.isArray(history)) throw new PlanError('อ่านประวัติการฝึกไม่ได้', 503);
-    const prepared = prepareTraining(args, profiles[0].data, history, now);
+          ...params,
+          limit: '100',
+          offset: String(offset),
+        });
+        const batch = await read('/rest/v1/' + table + '?' + query);
+        if (!Array.isArray(batch)) throw new PlanError('อ่านประวัติการฝึกไม่ได้', 503);
+        rows.push(...batch);
+        if (batch.length < 100) return rows;
+      }
+    }
+    const [history, imported] = await Promise.all([
+      readPages<TrainingHistory>('workout_sessions', {
+        select: 'ended_at,data,plan:workout_plans(fitness_id)',
+        order: 'ended_at.desc,id.desc',
+        ended_at: 'not.is.null',
+      }),
+      readPages<ArchiveRow>('fitness_history', {
+        select: 'source_key,kind,observed_on,local_time,source_page,verification,payload',
+        order: 'observed_on.desc,source_key.asc',
+        kind: args.includeBody
+          ? 'in.(strength,pt,cardio,injury,inbody)'
+          : 'in.(strength,pt,cardio,injury)',
+      }),
+    ]);
+    const prepared = prepareTraining(args, profiles[0].data, history, now, imported);
     const result = await generate(prepared, apiKey, signal);
     // A profile can change on the other device while the model is responding.
     const latest = await read(profilePath);

@@ -86,7 +86,7 @@ test('approved candidates are split-specific, exclude unavailable and blocked op
   );
   assert.deepEqual(
     p.candidates.map((x) => x.id),
-    ['chest', 'push-up'],
+    ['chest', 'push-up', 'pec-deck'],
   );
   const plan = assemblePlan(input, p).plan;
   assert.equal(plan.date, '2026-12-18');
@@ -238,7 +238,8 @@ test('route authenticates before generation, scopes reads and rejects stale data
         mode === 'foreign' ? [] : [{ id: stale ? 'out-of-date' : args.fitnessId, data: profile }],
       );
     }
-    if (u.pathname === '/rest/v1/workout_sessions') return Response.json([]);
+    if (u.pathname === '/rest/v1/workout_sessions' || u.pathname === '/rest/v1/fitness_history')
+      return Response.json([]);
     throw Error('unexpected query');
   };
   const noAuth = await call(args, false);
