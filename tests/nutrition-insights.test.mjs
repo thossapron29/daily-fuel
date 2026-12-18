@@ -2,9 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {moduleUrl} from './ts-module.mjs';
 const {extraTotals,dailyNutritionNotices,parseExtraNutrition,freshNoticeKeys}=await import(await moduleUrl('../lib/nutrition-insights.ts'));
-const {parseMealDraft}=await import(await moduleUrl('../lib/manual-meals.ts'));
 const {validateMealBatch}=await import(await moduleUrl('../lib/gpt-api.ts'));
-const {applyMealSuggestion,mealSuggestions}=await import(await moduleUrl('../lib/meal-history.ts'));
 const base={calories:2063,protein:114,carbs:191,fat:92};
 const macroGoals={carbs:180,fat:80};
 
@@ -35,10 +33,6 @@ test('optional inputs preserve unknown, explicit zero and mg units, reject inval
  assert.deepEqual(parseExtraNutrition({sodium_mg:null,total_sugar_g:0,free_sugar_g:0}),{sodium_mg:null,total_sugar_g:0,free_sugar_g:0});
  for(const bad of [-1,NaN,Infinity,'20','',100001])assert.throws(()=>parseExtraNutrition({sodium_mg:bad}));
  assert.throws(()=>parseExtraNutrition({total_sugar_g:5,free_sugar_g:6}));
- const draft={name:'Meal',meal:'Lunch',calories:'500',protein:'20',carbs:'50',fat:'20',sodium_mg:'850',total_sugar_g:'',free_sugar_g:'0'};
- assert.equal(parseMealDraft(draft).sodium_mg,850);assert.equal(parseMealDraft(draft).free_sugar_g,0);assert.equal('total_sugar_g' in parseMealDraft(draft),false);
- assert.equal('sodium_mg' in parseMealDraft({...draft,sodium_mg:''}),false);
- assert.throws(()=>parseMealDraft({...draft,sodium_mg:'-1'}));
 });
 test('API accepts nullable optional nutrition but still rejects guessed ownership and invalid optional quantities',()=>{
  const item={recipient_id:'aaaaaaaa-7200-4200-8200-000000000001',date:'2026-10-25',meal:'Lunch',name:'Meal',...base,sodium_mg:1234.56,total_sugar_g:20,free_sugar_g:0};
@@ -46,13 +40,4 @@ test('API accepts nullable optional nutrition but still rejects guessed ownershi
  assert.equal(validateMealBatch(batch).entries[0].sodium_mg,1234.56);
  assert.equal(validateMealBatch({...batch,entries:[{...item,sodium_mg:null}]}).entries[0].sodium_mg,null);
  for(const patch of [{owner_id:'forged'},{sodium_mg:'2'},{free_sugar_g:21},{sodium_mg:Infinity}])assert.throws(()=>validateMealBatch({...batch,entries:[{...item,...patch}]}));
-});
-test('reused meals copy detailed nutrition per portion and clear stale values when the next meal lacks them',()=>{
- const draft={name:'old',meal:'Dinner',...Object.fromEntries(['calories','protein','carbs','fat'].map(k=>[k,'0'])),sodium_mg:'999',total_sugar_g:'40',free_sugar_g:'30'};
- const suggestion={name:'New',...base,sodium_mg:1000,total_sugar_g:0};
- const filled=applyMealSuggestion(draft,suggestion);
- assert.equal(filled.sodium_mg,'1000');assert.equal(filled.total_sugar_g,'0');assert.equal(filled.free_sugar_g,'');assert.equal(filled.meal,'Dinner');
- const old=applyMealSuggestion(filled,{name:'Legacy',...base});assert.equal(old.sodium_mg,'');assert.equal(old.total_sugar_g,'');
- const entries=[{id:'1',profile_id:'new',date:'2026-10-25',meal:'Lunch',...suggestion},{id:'2',profile_id:'new',date:'2026-10-25',meal:'Lunch',...suggestion,sodium_mg:800}];
- const choices=mealSuggestions(entries,'new',['new','ben'],'');assert.equal(choices.length,2);assert.equal(choices[0].sodium_mg,800);
 });

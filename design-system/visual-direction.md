@@ -41,9 +41,9 @@ The app uses lightweight `*-animated.svg` variants. The cook's spoon stirs sligh
 
 ### Mobile navigation and the installed app
 
-At widths up to 1024 px, `app/mobile-shell.css` places the five primary destinations in one fixed bottom bar. Keep the selected destination butter on navy, with an icon and a short label. Use the same navigation elements at larger widths in the desktop header. Both recipe and pantry views belong to Food. Settings and the current profile stay at the top. The PWA uses the same routes and browser history.
+At widths up to 1024 px, `app/mobile-shell.css` places the five primary destinations in one fixed bottom bar. Keep the selected destination butter on navy, with an icon and a short label. Use the same navigation elements at larger widths in the desktop header. Food displays the selected profile’s meal history. Keep ChatGPT as the entry point for logging meals. Settings and the current profile stay at the top. The PWA uses the same routes and browser history.
 
-Reserve enough space below the final action for the bar and device inset. The OS keyboard and native dialogs take priority during entry. On Today, the Monday-to-Sunday strip, date picker and arrows update the same selected date. Both profiles stay visible and each plus button opens that person's meal form. On small screens, show the selected workout section as an underlined tab so it is distinct from the primary navigation.
+Reserve enough space below the final action for the bar and device inset. The OS keyboard and native dialogs take priority during entry. On Today, the Monday-to-Sunday strip, date picker and arrows update the same selected date. Both profiles stay visible. Each meal count opens the corresponding read-only diary. On small screens, show the selected workout section as an underlined tab so it is distinct from the primary navigation.
 
 ### Shared dashboard
 

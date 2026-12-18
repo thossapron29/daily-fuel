@@ -1,7 +1,7 @@
 export const extraNutrientFields=[
- {key:'sodium_mg',label:'โซเดียม',unit:'mg',hint:'เช่น 850'},
- {key:'total_sugar_g',label:'น้ำตาลรวม',unit:'g',hint:'เช่น 12'},
- {key:'free_sugar_g',label:'น้ำตาลอิสระ',unit:'g',hint:'เช่น 8'},
+ {key:'sodium_mg',label:'โซเดียม',unit:'mg'},
+ {key:'total_sugar_g',label:'น้ำตาลรวม',unit:'g'},
+ {key:'free_sugar_g',label:'น้ำตาลอิสระ',unit:'g'},
 ] as const;
 export type ExtraKey=typeof extraNutrientFields[number]['key'];
 export type ExtraNutrition=Partial<Record<ExtraKey,number|null>>;

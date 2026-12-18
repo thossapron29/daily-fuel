@@ -1,6 +1,6 @@
 # Daily Fuel
 
-Personal nutrition journal for New & Ben, with quick calorie/macro entry and separate daily tracking.
+New and Ben log meals in ChatGPT and review nutrition, training and weight in Daily Fuel.
 
 - Live app: https://daily-fuel-inky.vercel.app
 - Public source: https://github.com/thossapron29/daily-fuel
@@ -32,20 +32,20 @@ Data is fetched on sign-in or refresh. Loading failures show a retry screen inst
 
 Browser storage belongs to its origin: if your existing data was entered on `localhost:3001`, sign into that local app with the same account and import there. It will then be available on the live app after refresh.
 
-After signing into an empty household, the app offers **นำเข้าข้อมูลเดิม** when it finds a valid `dailyfuel` snapshot in that browser. Import before entering new cloud meals or recipes.
+For an empty household, **Settings → นำเข้าข้อมูลเดิม** appears when the browser has a valid `dailyfuel` snapshot. Import before recording new cloud data.
 
 The import includes both profiles and goals, recipes (including ingredient/source snapshots), pantry items, diary entries and weight logs. The server maps local profile slots to new database UUIDs and assigns ownership from the authenticated session. It performs the entire operation in one transaction, records a receipt to make retries idempotent, and rejects importing over existing cloud records. On failure, partial cloud data is rolled back and the original browser data remains untouched. The original `dailyfuel` value is retained even after success.
 
 ## Tables and access
 
-- `pantry_items`: account-owned reusable foods/condiments shared by both profiles, including brand, barcode, native g/ml unit and reversible archive status.
+- `pantry_items`: historical account-owned food records retained for backup compatibility.
 - `profiles`: New/Ben body data, calorie goal and macro plan.
-- `recipes`: shared recipes, ingredient nutrition snapshots and cooked yield.
+- `recipes`: historical recipes referenced by older diary entries.
 - `entries`: per-profile/date meals, stored nutrition, recipe portion metadata and one-off ingredient/source snapshots.
 - `weights`: per-profile/date weight history.
 - `import_receipts`: per-account import fingerprints for safe retries.
 
-Every table has RLS enabled. Authenticated users can read/write only their own diary, profiles and household records. The restricted linked-menu RPC below is the sole exception for a read-only name/nutrient projection; it grants no direct diary/profile access. Public/anonymous roles have no table access. Composite foreign keys prevent linking an entry to another owner's profile or recipe. `import_local_data` is a security-invoker function restricted to authenticated callers; it does not bypass RLS. One shared app login means both people can view and edit both profiles.
+Every table has RLS enabled. Authenticated users can read/write only their own diary, profiles and household records. The legacy linked-menu RPC is the sole exception for a read-only name/nutrient projection; it grants no direct diary/profile access. Public/anonymous roles have no table access. Composite foreign keys prevent linking an entry to another owner's profile or recipe. `import_local_data` is a security-invoker function restricted to authenticated callers; it does not bypass RLS. One shared app login means both people can view and edit both profiles.
 
 ## Nutrition calculations
 
@@ -61,35 +61,17 @@ Maintenance uses TDEE; Cutting starts at TDEE −300; Bulking starts at TDEE +20
 
 Macro grams use the selected calorie goal, at 4 kcal/g for protein/carbohydrates and 9 kcal/g for fat. Dashboard and Settings share the same helper. Display rounding can cause a small energy difference. Both initial profiles use generic example body data. Update them before using personal targets. Saved Supabase profiles are retained during updates.
 
-## Quick meal logging
+## Read-only food diary
+
+Use **บันทึกผ่าน ChatGPT** from Today or Food to prepare a meal. Open the review link from ChatGPT and confirm the draft with the connected Daily Fuel account. The diary refreshes when the app regains focus. Switch date or profile to inspect the recorded meal, totals, optional nutrients, portion and any historical ingredient details. There are no create, edit or delete controls in the diary.
+
+Old bookmarks for `/recipes` and `/pantry` redirect to `/food-diary`. The workspace no longer loads recipe or pantry catalogs. When an empty journal has a local backup, the app checks for existing rows before offering migration. Historical tables, ownership policies, backup imports and the ChatGPT authorization flow remain in place. No SQL change is required for this UI cleanup.
 
 ### Shared Dashboard and data coverage
 
 Dashboard shows both owned profiles for the selected date without a profile switch. Each profile keeps independent energy/macro targets, diary totals, latest weight and AI analysis. The Dashboard reads the full already-loaded owner history (`mealHistory`) and filters by profile **and** date; it does not reuse the active-profile diary subset or combine totals. Other detailed pages retain their own profile selection.
 
 The data-coverage section counts known sodium, total sugar and free sugar values against the number of recorded entries. Explicit zero counts as known; null/missing values remain unknown. Partial sums are labelled **ยอดเท่าที่ทราบ**. Coverage means completeness among recorded rows, never proof that every meal in the day was logged or that its nutrients are accurate. Separate source counts distinguish label, ChatGPT estimate, provided totals and manual/legacy entries. Expand each profile's missing-data list to see which meals lack which values. No new cloud access or schema changes are needed.
-
-**Add a meal** opens nutrition entry directly: food name, meal, total kcal and protein/carbs/fat for the selected profile/date. Numeric drafts stay as editable strings until submit so clearing a field stays empty; explicit zero is valid, while blank/negative/non-finite nutrients cannot be saved. Stored diary values remain numbers and feed the existing Dashboard totals. The app does not call ChatGPT or calculate from a text description.
-
-The blue calorie field is the primary visual anchor, with three macro fields underneath and one butter-yellow save button. Ingredient calculation is under **วิธีบันทึกเพิ่มเติม**. Existing saved recipes are available there when present; the recipe tab and recipe-creation prompt are removed from main navigation/Dashboard. Existing recipe data is retained.
-
-## Reuse meal history
-
-The food-name field is an accessible autocomplete with recent meals on focus and live name matching while typing. It uses all loaded dates, independently of the Dashboard's selected date. By default it shows up to five recent distinct options for the active profile; **ดูเมนูของทั้งคู่** includes up to five per profile with the active profile first. Both profile slots in this account remain available. Explicitly linked accounts also contribute a narrow menu projection when this switch is enabled; partner options carry an **อีกบัญชี** badge and no consumption dates.
-
-Suggestions show the source profile, last date, kcal and P/C/F. Repeated rows collapse only when normalized name, profile and all four nutrient values match. Different portions with the same name stay separate; no averaging or portion conversion is applied. Same-date recency uses the last appended row because legacy entries have no creation timestamp.
-
-Selecting an option copies only the food name and four editable nutrient values, retaining the destination profile/date/meal. Saving uses the existing manual entry flow and creates a new snapshot; it does not mutate the source or copy recipe/ingredient metadata. Switching profiles clears the unsaved meal draft. Arrow keys/Enter choose suggestions, Escape dismisses the popup first, and users can type a new name with no matching history. Own-account suggestions use already loaded history; linked-account suggestions use the restricted RPC described below.
-
-## Linked accounts: menus only
-
-`supabase/shared-menus.sql` adds a private administrator-managed `dailyfuel_private.menu_links` table and an authenticated `shared_menu_options(search_query)` RPC. Only the two user-authorized accounts were linked in the live database; account identifiers are kept out of public source. Account-link rows have no API table grants and an explicit deny policy. An account cannot add its own partner through the app or RPC.
-
-The public RPC is security-invoker and delegates to a private, read-only security-definer function with a fixed empty search path, an `auth.uid()` guard, and a server-side partner relationship check. This deliberate privilege boundary returns only stable menu keys, source profile name/slot, food names, kcal and P/C/F. It returns no owner IDs, diary IDs, dates, meal slots, recipe/ingredient metadata, weights or goals. Existing owner-only policies on entries/profiles/weights remain unchanged. Unlinked accounts get no partner results; anonymous calls cannot execute the RPC. Removing a link immediately removes future partner lookup access, while meals already saved by the recipient remain their own snapshots.
-
-Partner matching happens on the server with literal substring search, deduplication and at most five distinct options per source profile. The autocomplete debounces requests, ignores stale responses, refreshes on opening the shared list, and offers retry on lookup failure. These options exist only in dialog memory and are never merged into journal entries or local backups. Selecting a partner option copies only editable name/nutrients; saving uses the recipient's current account/profile/date/meal and the usual owner-scoped insert.
-
-`supabase/verify-shared-menus.sql` verifies projection fields, exact duplicates versus different portions, linked lookup in both directions, isolated diaries/goals, source preservation after copying, outsider/anonymous denial, link-write denial and revocation. All test users and entries are rolled back. The live accounts were separately checked with read-only authenticated-role queries: partner menu lookup succeeds while direct foreign diary reads remain zero.
 
 ## Daily Fuel Plugin + MCP
 
@@ -107,7 +89,7 @@ The server caches identical owner/snapshot/topic results for five minutes in a b
 
 The default onboarding at `/gpt` now uses a custom MCP plugin, not GPT Actions. Server URL: `https://daily-fuel-inky.vercel.app/mcp`. Public OAuth resource metadata is at `/.well-known/oauth-protected-resource` (also the `/mcp` suffix variant), and authorization-server metadata is at `/.well-known/oauth-authorization-server`. Discovery advertises static confidential clients, S256, resource `https://daily-fuel-inky.vercel.app/mcp`, and issuer identification. No DCR or CIMD is advertised. Client ID/secret are registered through the signed-in setup UI and entered directly by the owner in ChatGPT's Advanced OAuth settings. Plugin callbacks are exact allowlisted ChatGPT connector URLs. Existing legacy Action clients remain separate and usable until revoked.
 
-`lib/mcp.ts` implements stateless JSON-RPC/Streamable HTTP with public initialize/tools-list/ping, JSON or SSE replies, no server-side session, origin checks, per-tool OAuth security schemes and tool-level authentication metadata. The three tools are getMealRecipients, prepareMealBatch and getMealBatchStatus. They reuse the existing gateway and meal validation. Only draft preparation changes private pending state; receipt/status is read-only. The endpoint rejects arbitrary approval fields and binds every protected call to the server-owned MCP resource identifier.
+`lib/mcp.ts` implements stateless JSON-RPC/Streamable HTTP with public initialize/tools-list/ping, JSON or SSE replies, no server-side session, origin checks, per-tool OAuth security schemes and tool-level authentication metadata. The four tools are getMealRecipients, prepareMealBatch, getMealBatchStatus and getDailyNutritionSummary. The owner grants the summary its own read permission. They reuse the existing gateway and meal validation. Only draft preparation changes private pending state; receipt/status is read-only. The endpoint rejects arbitrary approval fields and binds every protected call to the server-owned MCP resource identifier.
 
 `supabase/household-mcp.sql` changes MCP to one shared account with two owned New/Ben profiles. A native human must explicitly consent to household access; existing grants are not automatically expanded. MCP clients are creator-only. Private recipient aliases map to that owner's two profiles and the same resolver controls discovery and inserts. No diary/profile data is copied from another account and public table RLS remains unchanged. Legacy GPT Actions retain the earlier per-account consent model.
 
@@ -133,24 +115,6 @@ Estimated records carry `nutrition_source=chatgpt_estimate`, shown in the diary.
 
 Verification: `tests/gpt-actions.test.mjs` exercises request validation, callbacks/state/S256 syntax, own-versus-pair shapes, consequential schema flags, real route handlers with mocked transport, conflict/permission handling and Basic/form token exchange. `supabase/verify-gpt-actions.sql` exercises the actual gateway under test identities with **all data rolled back**, covering code binding/replay, S256, bilateral consent, pair atomicity, durable replay/conflicts, separate totals/goals, stale consent, hash non-replay, outsiders, refresh rotation/reuse and revocation/re-consent. Live HTTP checks with anonymous/invalid credentials were rejected with 401; OpenAPI is readable. The positive authenticated HTTP→database→ChatGPT path still needs the owner's first GPT registration/linking. No committed production test identities/credentials were created. UI checks use isolated, synthetic account fixtures.
 
-## Existing Recipe Builder
-
-The cookbook starts with saved recipes and a create button. Creating or editing a recipe has three steps: ingredients for the full batch, name/servings (and optional measured cooked yield), then review/save. Search and select an ingredient, choose its weighed state and enter grams; source details are available in a disclosure. Switching state selects a different source record, not an invented raw-to-cooked weight conversion. Nutrition scales from per-100g source values; the source energy field is preserved rather than reconstructed using 4/4/9.
-
-`lib/foods.ts` contains 35 curated USDA FoodData Central / SR Legacy records verified through the official Food Details API on 2026-10-23/24. This is an offline starter catalog, not live USDA search. Each record links to its FDC source. The Thai cooking starter library includes raw/cooked pork and beef, rice, chicken, eggs, shrimp, tofu, vegetables, herbs, sugar, oils and generic fish/oyster/soy sauces. Generic sauces and basil are explicitly labelled as reference values; they are not nutrition for a particular Thai brand or cultivar. Match the source preparation description to the food actually weighed.
-
-For brands/condiments, enter the label's reference grams and nutrients (e.g. per 15 g). The app normalizes the basis automatically. Saved product-label ingredients become available in later recipes and are marked as manually entered rather than USDA-verified.
-
-Saving a recipe does not count it as eaten. Existing saved recipes use the same portion form as cookbook cards, through the additional logging methods. Meal shortcuts preserve Breakfast/Lunch/Dinner/Snack.
-
-For a one-off meal, open **วิธีบันทึกเพิ่มเติม → คำนวณจากวัตถุดิบ**, select who is eating, and enter ingredient amounts actually eaten by that person. Raw/cooked selection, product labels and nutrition calculation work like the cookbook, but there is no serving denominator or recipe record. The current date/meal are prefilled; name and date adjustments are optional. Blank names use ingredient names automatically. Food diary retains ingredient amounts/units, preparation states and source snapshots after reload. Label ingredients from these meals can be reused in later meals or recipes. Dashboard uses the stored meal nutrition for the selected person/date.
-
-Save servings and optionally measured cooked yield. Gram portions require cooked yield; it is never inferred from raw ingredient weights. Select the people eating and enter a positive amount for each. New and Ben can log different amounts, including fractional servings, in one operation. Unchecked people receive no entry; the whole recipe need not be consumed. This is portion logging, not batch inventory management. The estimate assumes evenly mixed food; drained liquids, discarded oil and uneven servings can affect it.
-
-Editing a recipe preserves past diary nutrition. Legacy manually entered recipes remain available for serving-based logging. Sodium tracking, Thai FCD integration and live ingredient search are not part of this version.
-
-References: https://fdc.nal.usda.gov/api-guide/ ; https://fdc.nal.usda.gov/data-documentation/
-
 ## Verification
 
 ```sh
@@ -160,32 +124,7 @@ npx tsc --noEmit
 
 `supabase/verify.sql` uses a transaction with disposable reserved test identities and rolls everything back. It verifies CRUD, import retries, atomic rollback, profile mapping, immutable diary snapshots and account isolation. It has been executed successfully against this project. Anonymous REST reads were checked and rejected with 401. The latest Supabase security advisory flags disabled [Leaked Password Protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection); database RLS remains enabled and ownership-based.
 
-`supabase/verify-ingredient-meals.sql` additionally verifies ingredient snapshot import/read, no implicit recipe creation, import retry safety, legacy entry defaults, JSON-array validation and cross-account read isolation. It passed remotely with all fixture records rolled back. The Node tests cover direct-gram totals, rounding, label scaling, independent snapshots and invalid input rejection. Local browser checks use the actual Home/Workspace in a separate origin without Supabase configuration, and cover saving, refreshing, diary details, no recipe creation, profile/date selection and mobile layout.
-
-Browser tests cover sign-in-session loading, cloud error/retry, local import success/failure, backup retention and sign-out using mocked Auth/REST responses. No email or password belonging to the user is used in automated tests, and no real verification email is sent by tests.
-
-Quick-entry checks cover deleting an explicit 0 to a blank field, typing 10 without a leading 0, decimal values, explicit zero, rejecting missing nutrients, and Dashboard/diary totals after save and refresh. The updated form was visually checked at 375px and desktop widths in a separate local origin without Supabase configuration.
-
-The guided cookbook/meal UI was also exercised in an isolated in-memory preview using the actual Workspace components, at desktop and 390px widths. Checks included raw/cooked ingredients, label-basis scaling, recipe save without consumption, separate profile portions, Dashboard/diary totals, measured-yield gram portions and empty-person validation. These checks did not write to a real user's Supabase records.
-
-## Shared pantry and barcode lookup
-
-Open **Pantry** to save ingredients independently of meals and recipes. Both profile slots use the same account-owned pantry. Products retain name, brand/variant, category, preparation, barcode, label basis and source. Saving does not add calories to the journal. Editing a pantry item does not change previous meal/recipe ingredient snapshots. Archiving hides an item from new selections; it can be restored. No hard-delete operation is exposed for pantry items.
-
-Choose **ของในตู้**, **คลังอาหารไทย** or **ทั้งหมด** in the meal/recipe picker. Add a label or look up a barcode from either the pantry page or the ingredient picker. Product forms require all four nutrients and an explicit review; missing data is left blank instead of filled with zero. Catalogue reference nutrition/units/preparation are kept fixed when copying it into the pantry; use a new label entry for a branded product.
-
-Nutrition values are stored per 100 of the food's native unit (`g` or `ml`). A label per 15 ml is scaled within ml; no density is invented. Legacy ingredients still use grams. The historical JSON quantity key remains `grams` for compatibility, with `unit: "ml"` for volume entries; new snapshots always specify a unit. Cooked recipe yield remains a separately measured mass in grams.
-
-**ค้นหาด้วยบาร์โค้ด** accepts a typed/pasted EAN/UPC/GTIN, validates its checksum and canonicalizes UPC/GTIN equivalents. It checks this household's pantry first, then `/api/barcode` queries Open Food Facts v3.6. The server verifies the session with Supabase Auth before querying the external database. Unconfigured production or unauthenticated requests are rejected. Local development without Supabase configuration supports isolated UI tests.
-
-The parser chooses one `as_sold` packaging nutrition set with an explicit quantity/unit, never blends g/ml datasets or estimated nutrients, and preserves unknowns. Barcode results must be reviewed against the actual label. Queries have a 10-second upstream timeout, a 24-hour public-product fetch cache and an 8/minute per-account **best-effort process-local** throttle; this is not a distributed quota. There are no external writes or product-photo uploads. Camera scanning and label-photo OCR are deferred.
-
-Open Food Facts is community-provided data under [ODbL](https://openfoodfacts.github.io/openfoodfacts-server/api/). Imported records retain attribution and their product link. Data coverage/completeness varies; manual label entry remains available on failures or missing fields. No product data is uploaded back to Open Food Facts.
-
-`supabase/verify-pantry.sql` passed remotely with all fixtures rolled back: pantry import/read, ownership assignment, barcode uniqueness, archive/restore, preserved meal snapshots and cross-account RLS. The automated tests also cover native units, legacy compatibility, barcode parsing, production authentication, missing data, upstream failures and rate limits. Browser checks used the actual Home/Workspace at an isolated local origin, including a real read-only barcode lookup, independent pantry save, shared profile use, mixed g/ml meal logging, reload persistence and mobile layout.
-
-
-Products added administratively without verified nutrition can be retained with `needs_nutrition=true` and nullable nutrient fields. Cards display dashes, editing starts with blank unknown fields, and these products are excluded from recipe/meal selection until all values are filled and reviewed. Ready products are guarded by a database constraint requiring all four nutrients. Unknown is never interpreted as zero. `supabase/verify-pending-pantry.sql` verifies pending import, NULL preservation, ready-state validation, completion and owner isolation with rolled-back fixtures. The product's net package mass is not used to infer its nutrition.
+Historical ingredient, recipe and pantry records remain covered by the SQL verification scripts. The browser tests below exercise read-only meals and the ChatGPT shortcut.
 
 ## Deployment
 
@@ -200,7 +139,7 @@ For a future custom domain, update the Supabase Auth Site URL and add only the i
 
 `lib/nutrition-insights.ts` distinguishes macro/calorie planning targets from adult nutrient limits. Dashboard shows persistent over-plan amounts and a dismissible five-second toast once per account/profile/date/nutrient per browser tab session. Protein completion is not treated as an upper limit. Sodium uses a <2,000 mg/day adult reference; free sugar allowance uses 10% of the selected calorie target / 4 g, clearly labeled as a planning reference. Total sugars are recorded separately and are not compared with the free-sugar allowance. Reference: https://www.who.int/news-room/fact-sheets/detail/healthy-diet
 
-`supabase/extra-nutrients.sql` (remote `add_optional_meal_sugars_and_sodium`) adds nullable `sodium_mg`, `total_sugar_g`, `free_sugar_g` eaten-portion snapshots to entries, bounded finite-value checks and a free-vs-total consistency constraint. Existing rows stay NULL. Manual entry, local import, owned meal autocomplete, immutable MCP drafts, native review, commit and receipts preserve these fields; legacy REST batches continue working. Omitted/NULL optional fields have the same unknown meaning without changing old request hashes. Shared menus from another auth account remain the original macro-only projection and clear optional draft values. Ingredient/recipe calculations remain macro-only and leave the new fields unknown.
+`supabase/extra-nutrients.sql` (remote `add_optional_meal_sugars_and_sodium`) adds nullable `sodium_mg`, `total_sugar_g`, `free_sugar_g` eaten-portion snapshots to entries, bounded finite-value checks and a free-vs-total consistency constraint. Existing rows stay NULL. Local imports, MCP drafts, review and receipts preserve optional values. Legacy requests retain their existing hashes.
 
 The Dashboard reports coverage per nutrient (e.g. 2/6 records) and labels estimates. Unknown is never zero, and partial under-limit totals are never shown as a complete daily result. ChatGPT should use label/brand/sauce quantities first and omit uncertain optional nutrients instead of inventing zeros.
 
@@ -208,7 +147,7 @@ Verification: `npm test`, production build, `supabase/verify-extra-nutrients.sql
 
 ## Training • Milestones 0–1D
 
-Open **Food diary → เพิ่มมื้อเอง** for manual entry, recipes and pantry. The ChatGPT shortcut, older URLs and meal-only OAuth permissions remain available. **Training** at `/training` uses the same sign-in and the same two profile UUIDs. Anyone using that login can read and edit training for both people. No fitness permissions are granted to existing MCP clients.
+**Training** at `/training` uses the same sign-in and the same two profile UUIDs. Anyone using that login can read and edit training for both people. No fitness permissions are granted to existing MCP clients.
 
 ### Database rollout
 
@@ -231,15 +170,15 @@ The curated exercise catalog is in `lib/training/catalog.ts`. Keep stable exerci
 
 ### Browser verification
 
-The two Playwright CLI scenarios run in fresh browser contexts with synthetic data on port 3317. Use an isolated local checkout. Create `output/playwright` for screenshots and open a Playwright CLI session with `playwright-cli open about:blank`.
+The Playwright CLI scenarios run in fresh browser contexts with synthetic data on port 3317. Use an isolated local checkout. Create `output/playwright` for screenshots and open a Playwright CLI session with `playwright-cli open about:blank`.
 
-- For `tests/browser/training-demo.js`, start `pnpm dev --hostname 127.0.0.1 --port 3317` with the three public Supabase variables explicitly set to empty strings. This exercises manual meals, profiles, planning, resume after refresh, exercise changes, completion and layout checks.
+- For `tests/browser/training-demo.js`, start `pnpm dev --hostname 127.0.0.1 --port 3317` with the three public Supabase variables explicitly set to empty strings. This exercises the empty diary and ChatGPT link, profiles, planning, resume after refresh, exercise changes, completion and layout checks.
 - For `tests/browser/training-sync.js`, restart the same local server with `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3379`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=fixture-public` and an empty legacy anon key. Playwright intercepts the local fixture requests, tests offline recording and completion, and simulates a lost acknowledgement.
 
 Run `playwright-cli run-code --filename=tests/browser/training-demo.js` or the corresponding sync file while its server is active. Keep these files as expressions without a trailing semicolon for the CLI.
 
 ### Responsive PWA layout
 
-The same workspace uses a fixed five-tab bar up to 1024 CSS pixels wide and a top navigation row on larger screens. The compact Today view includes a week picker and a separate manual meal button on each profile. Existing URLs still work, including Food subpages. Installed mode keeps the same offline limits described above.
+The same workspace uses a fixed five-tab bar up to 1024 CSS pixels wide and a top navigation row on larger screens. The compact Today view includes a week picker and a link from each profile’s meal count to that person’s read-only diary. Installed mode keeps the same offline limits described above.
 
-Run `playwright-cli run-code --filename=tests/browser/mobile-shell.js` against the local demo configuration above in Chromium. The test checks safe areas, tap targets, scroll clearance, active tabs, history navigation, date selection and recording a meal for the intended person. Use a production build on localhost to check service worker registration and the generic offline page.
+Run `playwright-cli run-code --filename=tests/browser/mobile-shell.js` against the local demo configuration above in Chromium. The test checks safe areas, tap targets, scroll clearance, active tabs, history navigation, date selection and independent views of confirmed and historical meals. Use a production build on localhost to check service worker registration and the generic offline page.
