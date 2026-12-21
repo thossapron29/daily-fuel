@@ -5,6 +5,7 @@ import {AppNavigation, MobileWeek, compactTitle} from './app-navigation';
 import Avatar from './avatar';
 import Brand from './brand';
 import {BodyScaleIcon} from './section-icons';
+import AiUsage from './monthly-usage';
 import Training from './training/training';
 import type {Scope} from '../lib/training/storage';
 import {ArrowUpRight, ArrowRight, Plus, X, Settings, ChevronLeft, ChevronRight, CalendarDays, Leaf, Check, LogOut} from 'lucide-react';
@@ -76,16 +77,16 @@ export default function Workspace(props:Props) {
       <AppNavigation tab={tab} navigate={setTab}/>
       <div className="top-actions">
         {tab==='Dashboard'&&<a className="mobile-chat" href={nutritionChat} aria-label="บันทึกผ่าน ChatGPT"><span>บันทึกผ่าน ChatGPT</span><ArrowUpRight size={16}/></a>}
-        <button className={'icon-button settings-button '+(tab==='Settings'?'active':'')} aria-label="Settings" onClick={()=>setTab('Settings')}><Settings size={20}/></button><span className="top-divider"/>
-        {tab==='Dashboard'?<div className="household-people" aria-label="แสดงทั้งสองโปรไฟล์">{profiles.map(profile=><span key={profile.id}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span></span>)}</div>:<div className="profile-switch" aria-label="Select profile">{profiles.map(profile=><button key={profile.id} aria-label={profile.name} className={who===profile.id?'chosen':''} aria-pressed={who===profile.id} onClick={()=>selectPerson(profile.id)}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span>{who===profile.id&&<Check size={12}/>}</button>)}</div>}
+        <button className={'icon-button settings-button '+(['Settings','AI usage'].includes(tab)?'active':'')} aria-label="Settings" onClick={()=>setTab('Settings')}><Settings size={20}/></button><span className="top-divider"/>
+        {(tab==='Dashboard'||tab==='AI usage')?<div className="household-people" aria-label="แสดงทั้งสองโปรไฟล์">{profiles.map(profile=><span key={profile.id}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span></span>)}</div>:<div className="profile-switch" aria-label="Select profile">{profiles.map(profile=><button key={profile.id} aria-label={profile.name} className={who===profile.id?'chosen':''} aria-pressed={who===profile.id} onClick={()=>selectPerson(profile.id)}><Avatar ben={profile.id==='ben'}/><span>{profile.name}</span>{who===profile.id&&<Check size={12}/>}</button>)}</div>}
       </div>
     </header>
 
     <main className="content">
       <div className={`page-heading ${hasDay?'dated-heading':''} ${tab==='Dashboard'?'dashboard-heading':''}`}><div className="desktop-heading">
         <div className="eyebrow"><span/> A LITTLE BETTER, EVERY DAY</div>
-        <h1>{tab==='Dashboard'?<>Feeling good starts here<span className="heading-dot">.</span></>:tab==='Training'?'Training.':tab==='Overview'?'A little progress, every day.':tab==='Food diary'?'Your daily bites.':tab==='Weight log'?'Small steps, real progress.':'A little more about you.'}</h1>
-        <p className="sub">{tab==='Dashboard'?`ภาพรวมของ${profiles.map(profile=>profile.name).join('กับ')} · แต่ละคนเทียบกับเป้าหมายของตัวเอง`:tab==='Training'?`วางแผนและบันทึกการฝึกของ${p.name}`:tab==='Overview'?`ภาพรวมโภชนาการของ${p.name} ในจังหวะของตัวเอง`:tab==='Food diary'?'ดูมื้ออาหารและสารอาหารที่บันทึกไว้ในแต่ละวัน':tab==='Weight log'?'ค่อยๆ ดูแลตัวเอง ในจังหวะที่เป็นคุณ':'ปรับข้อมูลและเป้าหมายให้เหมาะกับตัวเอง'}</p>
+        <h1>{tab==='AI usage'?'ค่าใช้จ่าย AI รายเดือน':tab==='Dashboard'?<>Feeling good starts here<span className="heading-dot">.</span></>:tab==='Training'?'Training.':tab==='Overview'?'A little progress, every day.':tab==='Food diary'?'Your daily bites.':tab==='Weight log'?'Small steps, real progress.':'A little more about you.'}</h1>
+        <p className="sub">{tab==='AI usage'?'ดูยอดการใช้ AI ของบัญชีนี้เทียบกับงบรายเดือน':tab==='Dashboard'?`ภาพรวมของ${profiles.map(profile=>profile.name).join('กับ')} · แต่ละคนเทียบกับเป้าหมายของตัวเอง`:tab==='Training'?`วางแผนและบันทึกการฝึกของ${p.name}`:tab==='Overview'?`ภาพรวมโภชนาการของ${p.name} ในจังหวะของตัวเอง`:tab==='Food diary'?'ดูมื้ออาหารและสารอาหารที่บันทึกไว้ในแต่ละวัน':tab==='Weight log'?'ค่อยๆ ดูแลตัวเอง ในจังหวะที่เป็นคุณ':'ปรับข้อมูลและเป้าหมายให้เหมาะกับตัวเอง'}</p>
       </div>
         {!hasDay&&<h1 className="mobile-title">{mobileTitle}</h1>}
         {['Dashboard','Food diary'].includes(tab)&&<a className={`primary chat-action chat-meal-link ${tab==='Dashboard'?'dashboard-quick-log':''}`} href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={17}/></a>}
@@ -114,7 +115,8 @@ export default function Workspace(props:Props) {
         {weights.filter(x=>x.profile_id===who).length?weights.filter(x=>x.profile_id===who).sort((a,b)=>b.date.localeCompare(a.date)).map(x=><div className="entry" key={x.id}><span>{x.date}</span><b>{x.weight} <small>kg</small></b></div>):<div className="simple-empty"><Leaf size={30}/><p>เริ่มบันทึกน้ำหนัก แล้วค่อยๆ ดูความเปลี่ยนแปลงไปด้วยกัน</p></div>}
       </section>}
 
-      {tab==='Settings'&&<><section className="panel gpt-settings-link"><div><span className="eyebrow">ONE CHAT, TWO HAPPY PLATES</span><h2 className="card-title">Daily Fuel Plugin</h2><p>เชื่อม Plugin เพื่อเตรียมและบันทึกมื้อให้นิวกับเบ้น</p></div><a className="secondary" href="/gpt">ตั้งค่าการเชื่อมต่อ <ArrowRight size={16}/></a></section><NutritionSettings key={who} profile={p} onSave={saveProfile}/></>}
+      {tab==='AI usage'&&<AiUsage db={props.training.db} onBack={()=>setTab('Settings')}/>}
+      {tab==='Settings'&&<><button type="button" className="panel usage-link" onClick={()=>setTab('AI usage')}><span><b>ค่าใช้จ่าย AI รายเดือน</b><small>ดูยอดแผนฝึกและการวิเคราะห์อาหารของทั้งสองโปรไฟล์</small></span><ArrowRight size={20}/></button><section className="panel gpt-settings-link"><div><span className="eyebrow">ONE CHAT, TWO HAPPY PLATES</span><h2 className="card-title">Daily Fuel Plugin</h2><p>เชื่อม Plugin เพื่อเตรียมและบันทึกมื้อให้นิวกับเบ้น</p></div><a className="secondary" href="/gpt">ตั้งค่าการเชื่อมต่อ <ArrowRight size={16}/></a></section><NutritionSettings key={who} profile={p} onSave={saveProfile}/></>}
 
       <footer><Brand/><span>A little care goes a long way.</span><div><span className="sync-dot" style={cloud&&!online?{background:'var(--muted)'}:undefined}/><span>{cloud?(online?'Connected':'Offline'):'Saved on this device'}</span>{cloud&&<button className="textbutton" onClick={signOut}><LogOut size={13}/> Sign out</button>}</div></footer>
     </main>

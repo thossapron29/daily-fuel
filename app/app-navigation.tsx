@@ -18,6 +18,7 @@ const titles: Record<string, string> = {
   Training: 'การฝึก',
   'Weight log': 'น้ำหนัก',
   Settings: 'ตั้งค่า',
+  'AI usage': 'ค่าใช้จ่าย AI รายเดือน',
 };
 
 export function compactTitle(tab: string, day: string) {

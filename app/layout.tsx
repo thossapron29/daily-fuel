@@ -4,6 +4,7 @@ import './nutrition-analysis.css';
 import './household-dashboard.css';
 import './training.css';
 import './mobile-shell.css';
+import './ai-usage.css';
 import { brandIcon, tabIcon, touchIcon } from '../lib/app-icons';
 import PwaRegistration from './pwa-registration';
 export const metadata = {

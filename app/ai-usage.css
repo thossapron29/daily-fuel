@@ -1,0 +1,93 @@
+.usage-page, .shell .usage-link {
+  width:100%; max-width:1020px; margin-inline:auto; font-variant-numeric:tabular-nums;
+}
+.shell .usage-link {
+  display:flex; align-items:center; justify-content:space-between; text-align:left;
+  margin-bottom:var(--section-gap); color:var(--blue-deep); gap:16px; background:var(--blue-soft);
+}
+.usage-link b {font-size:18px}
+.usage-link svg {flex:none}
+.usage-page small, .usage-link small {
+  display:block; color:var(--muted); font-size:13px; font-weight:500; line-height:1.65; overflow-wrap:anywhere;
+}
+.usage-page h2 {font-size:18px; line-height:1.45}
+.usage-controls, .usage-picker, .usage-controls button, .usage-line, .usage-item {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.usage-controls {display:grid; grid-template-columns:1fr auto 1fr}
+.usage-controls button {
+  color:var(--ink); background:transparent; justify-content:center; padding:0;
+  min-height:44px; min-width:44px; border-radius:50%; font-weight:650;
+}
+.usage-controls .usage-back {justify-self:start; border-radius:12px}
+.usage-controls button:last-child {justify-self:end}
+.usage-controls button:disabled {opacity:.35;cursor:default}
+.usage-controls button:hover:enabled {color:var(--primary);background:var(--blue-soft)}
+.usage-picker {background:var(--paper); border-radius:32px; box-shadow:var(--surface-shadow); padding:2px}
+.usage-picker b {min-width:145px;text-align:center;font-size:16px}
+.usage-context, .usage-caption {font-size:13px; color:var(--muted); text-align:center}
+.usage-context {margin:10px 0 18px}
+.usage-caption {max-width:680px;margin:18px auto; text-wrap:pretty}
+.usage-caption a {color:var(--blue-deep); text-underline-offset:3px; font-weight:700}
+.usage-overview {display:grid; grid-template-columns:1fr 1.1fr; gap:var(--section-gap)}
+.usage-total, .usage-features, .usage-days {min-width:0}
+.usage-total {
+  background:var(--blue-deep); color:white; padding:var(--card-padding);
+  display:flex;flex-direction:column;justify-content:center;border-radius:24px;
+}
+.usage-total .usage-line {font-size:14px; flex-wrap:wrap}
+.usage-total svg {color:var(--butter)}
+.usage-total h2 {font-size:16px; font-weight:600;color:var(--butter-soft)}
+.usage-amount {margin:12px 0 22px; font-size:14px;font-weight:600}
+.usage-amount strong {font-size:clamp(34px,4vw,50px); font-weight:800; line-height:1.15;letter-spacing:-.045em;overflow-wrap:anywhere}
+.usage-track {display:flex;height:9px;background:var(--track);border-radius:8px;overflow:hidden}
+.usage-track i {background:var(--primary)}
+.usage-track i+i {background:var(--carbs)}
+.usage-total .usage-track {background:#ffffff40; margin:10px 0}
+.usage-total .usage-track i {background:var(--butter)}
+.usage-page .panel {margin:0}
+.usage-features {display:grid;align-content:center}
+.usage-feature {display:grid;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr) auto;padding:16px 0}
+.usage-feature:last-child {padding-bottom:0; border-top:1px solid var(--line)}
+.usage-feature h3 {font-size:15px}
+.usage-feature b {font-size:17px}
+.usage-feature>div:last-child {text-align:right}
+.usage-icon {display:grid;place-items:center;color:var(--primary);background:var(--blue-soft);width:42px;height:42px;border-radius:14px}
+.usage-feature.nutrition .usage-icon {color:var(--butter-ink); background:var(--butter-soft)}
+.usage-page .usage-days,.usage-page .usage-status,.usage-page .usage-note {margin-top:var(--section-gap)}
+.usage-days .usage-line {flex-wrap:wrap;margin-bottom:12px}
+.usage-days details {border-top:1px solid var(--line)}
+.usage-days summary {cursor:pointer; display:grid;align-items:center;grid-template-columns:68px 1fr minmax(78px,auto) 16px; gap:10px; font-weight:650; padding:14px 0}
+.usage-days summary::-webkit-details-marker {display:none}
+.usage-days summary b {text-align:right}
+.usage-days summary svg {color:var(--muted)}
+.usage-days details[open] svg {transform:rotate(90deg)}
+.usage-item {background:var(--canvas);border-radius:12px; padding:12px; margin-bottom:8px}
+.usage-item>div {min-width:0}
+.usage-status {text-align:center}
+.usage-status svg {margin:10px auto;color:var(--primary)}
+.usage-status p {margin-top:6px;color:var(--muted)}
+.usage-note {padding:12px 18px;color:var(--butter-ink);background:var(--butter-soft);border-radius:14px}
+@media(max-width:800px) {
+  .usage-overview {grid-template-columns:1fr}
+  .usage-controls, .usage-picker {gap:2px}
+  .usage-picker b {min-width:0;font-size:14px}
+  .usage-controls .usage-back {font-size:13px;gap:3px}
+  .usage-feature {gap:10px}
+  .usage-total {padding:22px}
+  .usage-days summary {gap:6px;grid-template-columns:54px 1fr minmax(68px,auto) 16px}
+  .usage-item {font-size:13px}
+}
+@media(max-width:360px) {
+  .usage-controls .usage-back {font-size:0;gap:0}
+  .usage-feature {gap:8px}
+  .usage-icon {width:34px;height:34px}
+  .usage-feature b {font-size:15px}
+}
+
+.content:has(.usage-page) .page-heading {max-width:1020px;margin-inline:auto}
+.usage-amount strong {margin-right:5px}
+.usage-legend {display:flex;gap:18px;margin-bottom:14px;color:var(--muted);font-size:13px}
+.usage-legend span {display:inline-flex;align-items:center;gap:6px}
+.usage-legend span::before {content:"";width:9px;height:9px;border-radius:50%;background:var(--primary)}
+.usage-legend span+span::before {background:var(--carbs)}

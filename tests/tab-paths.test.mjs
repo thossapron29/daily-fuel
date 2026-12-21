@@ -7,7 +7,7 @@ test('restored dates must be real calendar dates',()=>{assert.equal(validSelecte
 test('active tabs resolve through the Next shell',async()=>{
  const {default:config}=await import('../next.config.mjs');
  const routes=await config.rewrites();
- for(const path of ['/food-diary','/overview','/weight-log','/settings','/training']){
+ for(const path of ['/food-diary','/overview','/weight-log','/settings','/ai-usage','/training']){
   assert.notEqual(tabFromPath(path),'Dashboard');
   assert.ok(routes.some(rule=>rule.source===path&&rule.destination==='/'));
  }

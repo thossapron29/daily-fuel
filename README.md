@@ -176,6 +176,16 @@ Set `OPENAI_API_KEY` on the server. `OPENAI_TRAINING_MODEL` defaults to [gpt-6.3
 
 The training endpoint allows one in-flight request per account, four attempts per minute and 24 per rolling day per process. It retries one transient upstream 502, 503 or 504 within the same timeout. The optional `OPENAI_TRAINING_MONTHLY_USD` setting reserves an estimated cost before each provider request. Zero disables calls. Leave it empty for no local USD cap. The cost estimate uses the standard text rates for GPT-5.4 mini and its March 17 snapshot. A configured budget blocks unpriced models. These counters reset on server restarts and are independent across replicas, so they cannot enforce a shared monthly cap across Vercel instances or the nutrition endpoint.
 
+### Monthly AI usage
+
+Open **Settings → ค่าใช้จ่าย AI รายเดือน** or `/ai-usage`. Both profiles share a $100 monthly reference budget. It is a display target, independent of OpenAI credits and the optional per-process training guard. The page groups requests by the month they were recorded in Asia/Bangkok, including when reviewing older meals. Refresh to see calls from another device.
+
+For existing installations, apply `supabase/migrations/20261221150351_ai_usage_events.sql` before releasing the API code. Fresh installs use `supabase/schema.sql`. Run `supabase/verify-ai-usage.sql` in an isolated database. Both API routes use the caller’s JWT. The database sets the account and timestamp. RLS restricts reads and appends to that account. The estimates are informational because authenticated account members can append their own usage records. Never use this ledger as a billing authority.
+
+The app records feature, requested model, token counts and a price snapshot in billionths of a US dollar. It never records prompts, workouts, nutrition, credentials or output text in the ledger. Rates for standard text requests are maintained in `lib/ai-pricing.ts` using [model pricing](https://developers.openai.com/api/docs/pricing) and [prompt cache pricing](https://developers.openai.com/api/docs/guides/prompt-caching). Reasoning tokens count as output. Cache reads and writes count as parts of input. The local nutrition result cache avoids provider calls entirely.
+
+Tracking starts when deployed. Incomplete responses still count when usage is available. Unpriced calls are flagged separately. Logging retries once on transient failures with the same event ID. A failed write can cause an undercount and emits `ai_usage_save_failed` without credentials or health content. For exact charges and activity outside this app, use [OpenAI Usage](https://platform.openai.com/usage).
+
 ### Imported fitness history
 
 The history tab shows separate profile-scoped imported observations. App workouts still require an approved plan and an exact start time. The import stores local dates, optional times, provenance, file hashes and source page numbers separately, preserving the original nutrition profile. An authenticated household can read its records under RLS. Import writes are reserved for authorized maintenance. A shared login can see both profiles.
