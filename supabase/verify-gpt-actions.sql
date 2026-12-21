@@ -100,7 +100,11 @@ begin
 end $$;
 reset role;
 do $$ begin
- if exists(select 1 from dailyfuel_private.gpt_clients where secret_hash like 'df_%') or exists(select 1 from dailyfuel_private.gpt_tokens where access_hash like 'df_%' or refresh_hash like 'df_%') then raise exception 'Plaintext credentials persisted';end if;
+ -- Check the entire stored format. LIKE 'df_%' also matches legitimate hex starting with df.
+ if exists(select 1 from dailyfuel_private.gpt_clients where secret_hash !~ '^[0-9a-f]{64}$')
+    or exists(select 1 from dailyfuel_private.gpt_tokens
+              where access_hash !~ '^[0-9a-f]{64}$' or refresh_hash !~ '^[0-9a-f]{64}$')
+ then raise exception 'Unexpected stored credential format';end if;
  if has_table_privilege('anon','dailyfuel_private.gpt_tokens','select') or has_table_privilege('authenticated','dailyfuel_private.gpt_grants','update') then raise exception 'Private credential/consent tables exposed';end if;
 end $$;
 rollback;
