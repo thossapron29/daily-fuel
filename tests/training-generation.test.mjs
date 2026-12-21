@@ -185,7 +185,7 @@ test('usage accounts for cached tokens and unknown prices are not reported as ze
   assert.equal(estimatedCost('unknown', { input_tokens: 100, output_tokens: 1 }), null);
 });
 
-test('route authenticates before generation, scopes reads and rejects stale data without any direct writes', async (t) => {
+test('route authenticates before generation, scopes reads and rejects stale data and only appends usage metadata', async (t) => {
   const keys = [
     'NEXT_PUBLIC_SUPABASE_URL',
     'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
@@ -230,6 +230,7 @@ test('route authenticates before generation, scopes reads and rejects stale data
       if (mode === 'busy') return Response.json({ message: 'private' }, { status: 429 });
       return Response.json(output());
     }
+    if (u.pathname === '/rest/v1/ai_usage_events') return new Response(null, { status: 201 });
     if (u.pathname === '/auth/v1/user')
       return mode === 'denied' ? new Response(null, { status: 401 }) : Response.json({ id: owner });
     if (u.pathname === '/rest/v1/fitness_profile_versions') {
@@ -263,8 +264,17 @@ test('route authenticates before generation, scopes reads and rejects stale data
   assert.equal(sent.service_tier, 'default');
   assert.equal(JSON.parse(req.body).text.format.strict, true);
   assert.doesNotMatch(req.body, /private note|private reference|hidden gym|00000000|test-secret/);
+  const events = requests.filter((r) => r.url.pathname === '/rest/v1/ai_usage_events');
+  assert.equal(events.length, 1);
+  assert.equal(JSON.parse(events[0].opts.body).cost_nanos, 5600000);
   for (const { url, opts } of requests.filter((r) => r.url.hostname === 'db.invalid')) {
     assert.equal(opts.headers.Authorization, 'Bearer jwt');
+    if (url.pathname === '/rest/v1/ai_usage_events') {
+      assert.equal(opts.method, 'POST');
+      assert.equal(JSON.parse(opts.body).feature, 'training');
+      assert.doesNotMatch(opts.body, /gym|goal|notes|test-secret|profile|owner/);
+      continue;
+    }
     assert.equal(opts.method ?? 'GET', 'GET');
     if (url.pathname.includes('/rest/')) {
       assert.equal(url.searchParams.get('owner_id'), 'eq.test');

@@ -9,6 +9,7 @@ import {
 } from '../../../lib/training/generation';
 import type { ArchiveRow } from '../../../lib/training/archive';
 import type { FitnessVersion } from '../../../lib/training/profile';
+import { requestAI, type UsageScope } from '../../../lib/ai-request';
 import { models } from '../../../lib/ai-pricing';
 import { reserveGeneration, startGeneration } from '../../../lib/training/ai-usage';
 
@@ -19,6 +20,7 @@ const reply = (body: unknown, status = 200) =>
 
 async function generate(
   prepared: ReturnType<typeof prepareTraining>,
+  scope: UsageScope,
   apiKey: string,
   signal: AbortSignal,
 ) {
@@ -45,21 +47,12 @@ async function generate(
   for (let attempt = 0; attempt < 2; attempt++) {
     timeout.throwIfAborted();
     const settle = reserveGeneration(model, Buffer.byteLength(body), maxTokens);
-    let status = 0;
-    let result;
-    try {
-      const response = await fetch('https://api.openai.com/v1/responses', {
-        method: 'POST',
-        cache: 'no-store',
-        signal: timeout,
-        headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body,
-      });
-      status = response.status;
-      if (response.ok) result = await response.json();
-    } finally {
-      settle(status, result?.usage);
-    }
+    const { status, result } = await requestAI(
+      { scope, feature: 'training', model, settle },
+      apiKey,
+      body,
+      timeout,
+    );
     if (result) return parseGeneratedPlan(result, prepared);
     if (attempt === 0 && [502, 503, 504].includes(status)) {
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -147,7 +140,7 @@ export async function POST(request: Request) {
       }),
     ]);
     const prepared = prepareTraining(args, profiles[0].data, history, now, imported);
-    const result = await generate(prepared, apiKey, signal);
+    const result = await generate(prepared, { base: url, headers }, apiKey, signal);
     // A profile can change on the other device while the model is responding.
     const latest = await read(profilePath);
     if (latest?.[0]?.id !== args.fitnessId)

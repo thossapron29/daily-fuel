@@ -1,3 +1,4 @@
+import {requestAI} from '../../../lib/ai-request';
 import {models} from '../../../lib/ai-pricing';
 import {createHash} from 'node:crypto';
 import {analysisInstructions,analysisSchema,analysisTopics,buildAnalysisContext,parseAnalysisOutput,parseAnalysisRequest,type AnalysisMeal,type AnalysisResult} from '../../../lib/nutrition-analysis';
@@ -58,12 +59,10 @@ export async function POST(request:Request){
   // Best-effort per-process limits; configure a project budget/rate limit too.
   if(recent.size>=1000&&!recent.has(owner))return reply({error:'ระบบวิเคราะห์กำลังมีผู้ใช้งานมาก กรุณาลองภายหลัง'},503);
   recent.set(owner,[...times,now]);
-  const result=await fetch('https://api.openai.com/v1/responses',{
-   method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY.trim()}`,'Content-Type':'application/json'},cache:'no-store',signal:AbortSignal.any([request.signal,AbortSignal.timeout(75000)]),
-   body:JSON.stringify({model,service_tier:'default',reasoning:{effort:'low'},store:false,max_output_tokens:4096,instructions:analysisInstructions,input:JSON.stringify({question:analysisTopics[args.topic],nutrition:context}),text:{format:{type:'json_schema',name:'daily_fuel_nutrition_reflection',strict:true,schema:analysisSchema}}})
-  });
-  if(!result.ok)return reply({error:result.status===429?'AI ยังไม่พร้อมรับคำขอเพิ่มเติม กรุณาลองภายหลัง':'เชื่อมต่อ AI ไม่สำเร็จ กรุณาลองอีกครั้ง'},result.status===429?429:502);
-  let analysis;try{analysis=parseAnalysisOutput(await result.json())}catch(error){return reply({error:error instanceof Error?error.message:'อ่านผลวิเคราะห์ไม่ได้'},502)}
+  const body=JSON.stringify({model,service_tier:'default',reasoning:{effort:'low'},store:false,max_output_tokens:4096,instructions:analysisInstructions,input:JSON.stringify({question:analysisTopics[args.topic],nutrition:context}),text:{format:{type:'json_schema',name:'daily_fuel_nutrition_reflection',strict:true,schema:analysisSchema}}});
+  const {status,result}=await requestAI({scope:{base,headers},model,feature:'nutrition'},process.env.OPENAI_API_KEY.trim(),body,AbortSignal.any([request.signal,AbortSignal.timeout(75000)]));
+  if(!result)return reply({error:status===429?'AI ยังไม่พร้อมรับคำขอเพิ่มเติม กรุณาลองภายหลัง':'เชื่อมต่อ AI ไม่สำเร็จ กรุณาลองอีกครั้ง'},status===429?429:502);
+  let analysis;try{analysis=parseAnalysisOutput(result)}catch(error){return reply({error:error instanceof Error?error.message:'อ่านผลวิเคราะห์ไม่ได้'},502)}
   const response:AnalysisResult={topic:args.topic,analysis,context,generated_at:new Date().toISOString()};
   if(cache.size>=200)cache.delete(cache.keys().next().value!);
   cache.set(cacheKey,{expires:now+300000,result:response});

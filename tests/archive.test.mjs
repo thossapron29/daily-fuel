@@ -242,6 +242,7 @@ test('the route paginates historical records with the same owner and profile and
   let context;
   globalThis.fetch = async (url, opts) => {
     const u = new URL(url);
+    if (u.pathname === '/rest/v1/ai_usage_events') return new Response(null, { status: 201 });
     if (u.pathname === '/auth/v1/user') return Response.json({ id: owner });
     if (u.hostname === 'api.openai.com') {
       context = JSON.parse(JSON.parse(opts.body).input);

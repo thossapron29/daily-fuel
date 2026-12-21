@@ -7,7 +7,7 @@ const profile={id:'profile-id',slot:'ben',name:'เบ้น',sex:'male',age:30,
 const meal={meal:'Lunch',name:'ข้าวกับไก่',calories:500,protein:35,carbs:60,fat:12,sodium_mg:0,total_sugar_g:null,free_sugar_g:null,nutrition_source:'chatgpt_estimate'};
 const args={date:'2026-11-02',person:'ben',topic:'overview'};
 const text={summary:'จากมื้อที่บันทึก ยังมีพื้นที่สำหรับมื้อถัดไป',observations:[{title:'พลังงาน',detail:'เทียบเฉพาะมื้อที่บันทึกกับเป้าหมายปัจจุบัน'},{title:'ข้อมูลยังไม่ครบ',detail:'ยังไม่มีค่าน้ำตาลอิสระ'}],next_step:'เลือกมื้อที่มีโปรตีนและผักตามความหิว'};
-const output=value=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(value)}]}]});
+const output=value=>({usage:{input_tokens:1500,output_tokens:300},status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(value)}]}]});
 
 test('analysis accepts only dates, owned profile slots and guided topics',()=>{
  assert.deepEqual(parseAnalysisRequest(args),args);
@@ -48,6 +48,10 @@ test('authenticated API scopes all reads and model context, caches snapshots, an
     if(holdModel)await new Promise(resolve=>{resolveModel=resolve});
     return Response.json(modelOutput,{status:modelStatus});
    }
+   if (url.pathname==='/rest/v1/ai_usage_events') {
+    assert.equal(options.headers.Authorization,'Bearer fixture-jwt');
+    return new Response(null,{status:201});
+   }
    assert.equal(new Headers(options.headers).get('Authorization'),'Bearer fixture-jwt');assert.equal(options.cache,'no-store');assert.equal(options.method,undefined);
    if(url.pathname==='/auth/v1/user')return Response.json({id:owner},{status:authStatus});
    assert.equal(url.searchParams.get('owner_id'),`eq.${owner}`);
@@ -70,6 +74,11 @@ test('authenticated API scopes all reads and model context, caches snapshots, an
    const a=await POST(request());assert.equal(a.status,200);assert.match(a.headers.get('Cache-Control'),/private, no-store/);
    const first=await a.json();assert.equal(first.context.totals.calories,500);assert.equal(modelCalls,1);
    assert.deepEqual(await (await POST(request())).json(),first);assert.equal(modelCalls,1);
+   const events=calls.filter(r=>r.url.pathname==='/rest/v1/ai_usage_events');
+   assert.equal(events.length,1);
+   const event=JSON.parse(events[0].options.body);
+   assert.equal(event.feature,'nutrition');assert.equal(event.cost_nanos,6000000);
+   assert.doesNotMatch(events[0].options.body,/เบ้น|ข้าว|fixture-secret|owner|profile|nutrition_source/);
    meals=[{...meal,calories:700}];assert.equal((await POST(request())).status,200);assert.equal(modelCalls,2);
    profileRows=[{...profile,adjustment:200}];assert.equal((await POST(request())).status,200);assert.equal(modelCalls,3);
    owner='fixture-owner-b';assert.equal((await POST(request())).status,200);assert.equal(modelCalls,4);
@@ -88,6 +97,6 @@ test('authenticated API scopes all reads and model context, caches snapshots, an
    for(let n=0;n<6;n++){meals=[{...meal,calories:100+n}];assert.equal((await POST(request())).status,200)}
    meals=[{...meal,calories:999}];const before=modelCalls;assert.equal((await POST(request())).status,429);assert.equal(modelCalls,before);
   });
-  assert.ok(calls.every(({url,options})=>url.hostname==='api.openai.com'||options.method===undefined),'database reads only');
+  assert.ok(calls.every(({url,options})=>url.hostname==='api.openai.com'||options.method===undefined||url.pathname==='/rest/v1/ai_usage_events'),'no diary writes');
  }finally{globalThis.fetch=originalFetch;for(const key of vars){if(before[key]===undefined)delete process.env[key];else process.env[key]=before[key]}}
 });
