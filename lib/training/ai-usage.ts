@@ -1,3 +1,4 @@
+import { estimatedCost, reserveCost, tokens, type Usage } from '../ai-pricing';
 import { PlanError } from './generation';
 
 // Process-local safeguards, like nutrition analysis. No prompts, records or credentials in telemetry.
@@ -20,40 +21,16 @@ export function startGeneration(owner: string) {
   return () => running.delete(owner);
 }
 
-type Usage = {
-  input_tokens?: number;
-  output_tokens?: number;
-  input_tokens_details?: { cached_tokens?: number };
-};
-const price = { input: 0.75, cached: 0.075, output: 4.5 };
-function tokens(n: unknown): n is number {
-  return Number.isSafeInteger(n) && Number(n) >= 0;
-}
-export function estimatedCost(model: string, usage?: Usage) {
-  if (
-    !['gpt-5.4-mini', 'gpt-5.4-mini-2026-03-17'].includes(model) ||
-    !tokens(usage?.input_tokens) ||
-    !tokens(usage?.output_tokens)
-  )
-    return null;
-  const cached = usage.input_tokens_details?.cached_tokens ?? 0;
-  if (!tokens(cached) || cached > usage.input_tokens) return null;
-  return (
-    ((usage.input_tokens - cached) * price.input +
-      cached * price.cached +
-      usage.output_tokens * price.output) /
-    1e6
-  );
-}
-
 let month = { key: '', usd: 0 };
 export function reserveGeneration(model: string, requestBytes: number, maxTokens: number) {
-  const key = new Date().toISOString().slice(0, 7);
+  const key = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' })
+    .format(new Date())
+    .slice(0, 7);
   if (month.key !== key) month = { key, usd: 0 };
   const bucket = month;
   const raw = process.env.OPENAI_TRAINING_MONTHLY_USD?.trim();
   // Conservative text-only reservation. Retain the reservation if a request times out.
-  const reserved = estimatedCost(model, { input_tokens: requestBytes + 1024, output_tokens: maxTokens });
+  const reserved = reserveCost(model, requestBytes + 1024, maxTokens);
   if (raw) {
     const limit = Number(raw);
     if (!Number.isFinite(limit) || limit < 0 || reserved === null)

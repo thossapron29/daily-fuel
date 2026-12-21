@@ -9,10 +9,11 @@ import {
 } from '../../../lib/training/generation';
 import type { ArchiveRow } from '../../../lib/training/archive';
 import type { FitnessVersion } from '../../../lib/training/profile';
+import { models } from '../../../lib/ai-pricing';
 import { reserveGeneration, startGeneration } from '../../../lib/training/ai-usage';
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 120;
 const reply = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
 
@@ -21,10 +22,12 @@ async function generate(
   apiKey: string,
   signal: AbortSignal,
 ) {
-  const model = process.env.OPENAI_TRAINING_MODEL?.trim() || 'gpt-5.4-mini';
-  const maxTokens = 1800;
+  const model = process.env.OPENAI_TRAINING_MODEL?.trim() || models.training;
+  const maxTokens = 8192;
   const body = JSON.stringify({
     model,
+    service_tier: 'default',
+    reasoning: { effort: 'medium' },
     store: false,
     max_output_tokens: maxTokens,
     instructions,
@@ -38,7 +41,7 @@ async function generate(
       },
     },
   });
-  const timeout = AbortSignal.any([signal, AbortSignal.timeout(35000)]);
+  const timeout = AbortSignal.any([signal, AbortSignal.timeout(85000)]);
   for (let attempt = 0; attempt < 2; attempt++) {
     timeout.throwIfAborted();
     const settle = reserveGeneration(model, Buffer.byteLength(body), maxTokens);
@@ -83,7 +86,7 @@ export async function POST(request: Request) {
   } catch {
     return reply({ error: 'ตรวจโปรไฟล์ รูปแบบ และเวลาฝึก 10–180 นาที' }, 400);
   }
-  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(50000)]);
+  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(108000)]);
   const headers = { apikey: key, Authorization: 'Bearer ' + token };
   async function read(path: string) {
     const response = await fetch(url + path, {

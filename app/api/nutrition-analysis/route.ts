@@ -1,9 +1,10 @@
+import {models} from '../../../lib/ai-pricing';
 import {createHash} from 'node:crypto';
 import {analysisInstructions,analysisSchema,analysisTopics,buildAnalysisContext,parseAnalysisOutput,parseAnalysisRequest,type AnalysisMeal,type AnalysisResult} from '../../../lib/nutrition-analysis';
 import {validateNutritionProfile,type Profile} from '../../../lib/nutrition';
 
 export const runtime='nodejs';
-export const maxDuration=60;
+export const maxDuration=120;
 // Bounded, short-lived process caches. No nutrition or model output is persisted.
 const cache=new Map<string,{expires:number;result:AnalysisResult}>();
 const recent=new Map<string,number[]>();
@@ -49,7 +50,8 @@ export async function POST(request:Request){
   const now=Date.now();
   for(const [id,item] of cache)if(item.expires<=now)cache.delete(id);
   for(const [id,times] of recent)if(!times.some(time=>now-time<86400000))recent.delete(id);
-  const cacheKey=createHash('sha256').update(JSON.stringify([owner,args,context])).digest('hex');
+  const model=process.env.OPENAI_NUTRITION_MODEL?.trim()||models.nutrition;
+  const cacheKey=createHash('sha256').update(JSON.stringify([owner,model,args,context])).digest('hex');
   const cached=cache.get(cacheKey);if(cached)return reply(cached.result);
   const times=(recent.get(owner)||[]).filter(time=>now-time<86400000);
   if(times.filter(time=>now-time<60000).length>=6||times.length>=60)return reply({error:'วิเคราะห์ครบจำนวนในช่วงนี้แล้ว ลองใหม่ภายหลัง'},429);
@@ -57,8 +59,8 @@ export async function POST(request:Request){
   if(recent.size>=1000&&!recent.has(owner))return reply({error:'ระบบวิเคราะห์กำลังมีผู้ใช้งานมาก กรุณาลองภายหลัง'},503);
   recent.set(owner,[...times,now]);
   const result=await fetch('https://api.openai.com/v1/responses',{
-   method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY.trim()}`,'Content-Type':'application/json'},cache:'no-store',signal:AbortSignal.timeout(45000),
-   body:JSON.stringify({model:process.env.OPENAI_NUTRITION_MODEL?.trim()||'gpt-5.4-mini',store:false,max_output_tokens:2400,instructions:analysisInstructions,input:JSON.stringify({question:analysisTopics[args.topic],nutrition:context}),text:{format:{type:'json_schema',name:'daily_fuel_nutrition_reflection',strict:true,schema:analysisSchema}}})
+   method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY.trim()}`,'Content-Type':'application/json'},cache:'no-store',signal:AbortSignal.any([request.signal,AbortSignal.timeout(75000)]),
+   body:JSON.stringify({model,service_tier:'default',reasoning:{effort:'low'},store:false,max_output_tokens:4096,instructions:analysisInstructions,input:JSON.stringify({question:analysisTopics[args.topic],nutrition:context}),text:{format:{type:'json_schema',name:'daily_fuel_nutrition_reflection',strict:true,schema:analysisSchema}}})
   });
   if(!result.ok)return reply({error:result.status===429?'AI ยังไม่พร้อมรับคำขอเพิ่มเติม กรุณาลองภายหลัง':'เชื่อมต่อ AI ไม่สำเร็จ กรุณาลองอีกครั้ง'},result.status===429?429:502);
   let analysis;try{analysis=parseAnalysisOutput(await result.json())}catch(error){return reply({error:error instanceof Error?error.message:'อ่านผลวิเคราะห์ไม่ได้'},502)}

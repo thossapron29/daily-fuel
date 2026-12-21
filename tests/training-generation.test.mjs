@@ -5,7 +5,8 @@ import { moduleUrl } from './ts-module.mjs';
 const { prepareTraining, parsePlanRequest, assemblePlan, parseGeneratedPlan, planSchema } = await import(
   await moduleUrl('../lib/training/generation.ts')
 );
-const { estimatedCost, startGeneration } = await import(await moduleUrl('../lib/training/ai-usage.ts'));
+const { estimatedCost } = await import(await moduleUrl('../lib/ai-pricing.ts'));
+const { startGeneration } = await import(await moduleUrl('../lib/training/ai-usage.ts'));
 const { defaults } = await import(await moduleUrl('../lib/training/profile.ts'));
 const { POST } = await import(await moduleUrl('../app/api/training-plan/route.ts'));
 const now = Date.parse('2026-12-17T18:00:00Z');
@@ -205,7 +206,7 @@ test('route authenticates before generation, scopes reads and rejects stale data
     NEXT_PUBLIC_SUPABASE_URL: 'https://db.invalid',
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'publishable',
     OPENAI_API_KEY: 'test-secret',
-    OPENAI_TRAINING_MODEL: 'gpt-5.4-mini',
+    OPENAI_TRAINING_MODEL: '',
     OPENAI_TRAINING_MONTHLY_USD: '',
   });
   const call = (body = args, auth = true) =>
@@ -254,7 +255,12 @@ test('route authenticates before generation, scopes reads and rejects stale data
   assert.equal(modelRequests.length, 1);
   const req = modelRequests[0].opts;
   assert.equal(req.headers.Authorization, 'Bearer test-secret');
-  assert.equal(JSON.parse(req.body).store, false);
+  const sent = JSON.parse(req.body);
+  assert.equal(sent.store, false);
+  assert.equal(sent.model, 'gpt-6.3-astra');
+  assert.equal(sent.max_output_tokens, 8192);
+  assert.equal(sent.reasoning.effort, 'medium');
+  assert.equal(sent.service_tier, 'default');
   assert.equal(JSON.parse(req.body).text.format.strict, true);
   assert.doesNotMatch(req.body, /private note|private reference|hidden gym|00000000|test-secret/);
   for (const { url, opts } of requests.filter((r) => r.url.hostname === 'db.invalid')) {

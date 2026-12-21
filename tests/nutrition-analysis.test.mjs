@@ -39,8 +39,9 @@ test('authenticated API scopes all reads and model context, caches snapshots, an
    const url=new URL(input);calls.push({url,options});
    if(url.hostname==='api.openai.com'){
     modelCalls++;const body=JSON.parse(options.body);
-    assert.equal(body.store,false);assert.equal(body.text.format.strict,true);assert.equal(body.model,'gpt-5.4-mini');
-    assert.equal(body.max_output_tokens,2400);assert.equal(new Headers(options.headers).get('Authorization'),'Bearer fixture-secret');
+    assert.equal(body.store,false);assert.equal(body.text.format.strict,true);assert.equal(body.model,'gpt-6.2-sol');
+    assert.equal(body.reasoning.effort,'low');assert.equal(body.service_tier,'default');
+    assert.equal(body.max_output_tokens,4096);assert.equal(new Headers(options.headers).get('Authorization'),'Bearer fixture-secret');
     const sent=JSON.parse(body.input);assert.equal(sent.nutrition.person,args.person);assert.equal(sent.nutrition.date,args.date);
     assert.equal(sent.nutrition.totals.calories,meals.reduce((sum,e)=>sum+e.calories,0));
     assert.equal(Object.hasOwn(sent.nutrition,'weight'),false);assert.equal(Object.hasOwn(sent.nutrition,'owner_id'),false);
