@@ -17,7 +17,7 @@ The **Butter & Cobalt** palette pairs a soft yellow header with a cream canvas. 
 | Butter cream | #FFF0BC | Header, browser theme and supporting notes |
 | Line | #E8E2D3 | Warm dividers and card borders |
 
-Overview uses the same theme tokens as the dashboard, including its calendar, legend and summary cards. Error, warning, and over-target states retain their semantic warm colors. The generic offline page and PWA theme colors use this palette too.
+Overview uses these base theme tokens for its calendar, legend and summary cards. Error, warning, and over-target states retain their semantic warm colors. The generic offline page and PWA theme colors use this palette too.
 
 The header blends through #FFF5D7 into the cream canvas. In Training, use that same pale yellow for planned work and soft blue for completed sets. Use warm white for selected navigation on the yellow header. Macro bars use cobalt, gold (#B27F1F) and slate blue (#7086B6) on a neutral #F3F1EB track.
 
@@ -29,11 +29,11 @@ The app uses lightweight `*-animated.svg` variants. The cook's spoon stirs sligh
 
 ## Layout and hierarchy
 
-`app/layout-spacing.css` owns the main responsive layout and spacing. Superseded dashboard geometry has been removed from `app/style.css` so old breakpoint overrides do not compete with these rules.
+`app/layout-spacing.css` sets shared spacing. `app/household-dashboard.css` owns the Today layout, including the header and week strip on this tab.
 
 - Spacing scale: 4, 8, 12, 16, 24 and 32 px. Section gaps are 24 px, or 20 px on phones. Card padding is 20–28 px; page gutters are 16–48 px.
 - Reading order: daily energy, macros, meal journal, then sugar/sodium details and optional insights. Dashboard sections use h2 beneath the page's h1.
-- Desktop: energy and macros lead, with the welcome illustration as a supporting third card. At 1100 px and below, the two data cards own the first row; phones stack them.
+- On desktop, give each person an equal column. Show the meal list below, beside the coverage, AI and weight shortcuts. The two summaries share one surface on phones.
 - Cook and salad illustrations occupy normal grid cells with explicit image dimensions. Copy, artwork and footers cannot occupy the same space.
 - Meal text can wrap. Action buttons, weight values and date controls retain their own space. Form helper text stays in normal flow.
 - Overview, forms and the Settings connection card use aligned containers and the same card spacing.
@@ -47,11 +47,15 @@ Reserve enough space below the final action for the bar and device inset. The OS
 
 ### Shared dashboard
 
-The shared Dashboard uses `app/household-dashboard.css`: two equal profile cards, independent daily targets, then a paired data-coverage section, diaries and reflections. The Dashboard header displays both names rather than a profile toggle. At 700 px and below the cards stack. Coverage bars encode known entry counts, not nutrient intake or accuracy; partial nutrient sums explicitly say they are only the known amount. Source counts and expandable missing-value lists support inspection. Illustrations occupy reserved space in section headings.
+The Dashboard shows both profiles with each person's energy ring around their avatar. At 720 px and below the summaries stack with a shared divider. Each profile opens its read-only diary. The three macro bars compare logged grams with that person's targets. The selected day and logged-day dots use the same week on phones and desktops.
+
+Group the shared journal by meal type. Filtering it leaves both summaries intact. Selecting a meal opens a read-only detail sheet. Show a short coverage status for each person and keep known amounts, per-nutrient counts, source counts, planning thresholds and the missing-value list in the coverage sheet. Zero is a known value. An absent value stays unknown. The weight sheet distinguishes recent measurements from profile defaults and links to the corresponding weight log.
+
+The Dashboard follows the system color scheme. Its dialogs are centered on larger screens and bottom-aligned on phones. Keep native keyboard focus and dismissal, allow dragging from the header and respect reduced motion and transparency.
 
 ## Shared rules
 
-The Dashboard reflection uses `app/nutrition-analysis.css`: a cream card with a cobalt action, then an inline result with consumed/target values, numbered observations and one soft-blue next step. Guided question buttons reveal another focused analysis in the same card. Below 900 px, observations stack in reading order; phone metrics use two columns. Loading, retry and empty-day states stay in normal flow. The selected person/date remain visible, and changing analysis inputs clears the old result. No floating chat panel or new animation is needed.
+The AI sheet prompts for a person before analysis. Show the date and selected person, keep the two results independent, and clear stale results when their inputs change. Sending an analysis requires an explicit button press. Keep the privacy message, inline loading and retry states, observations, next step and follow-up questions. The analysis card uses `app/nutrition-analysis.css` with two-column metrics inside the Dashboard sheet.
 
 - Manrope and Noto Sans Thai; bold, rounded headings with quieter labels.
 - Hierarchy: daily energy, macros, meal journal. BMR and TDEE are supporting information.

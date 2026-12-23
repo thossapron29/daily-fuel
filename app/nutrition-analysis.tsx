@@ -17,17 +17,25 @@ export default function NutritionAnalysis({title='มองภาพรวมไ
  const heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>()=>controller.current?.abort(),[]);
  const result=results[selected];
- const dateText=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'long',year:'numeric',calendar:'gregory'}).format(new Date(date+'T12:00:00'));
+ const dateText=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'long',year:'numeric'}).format(new Date(date+'T12:00:00'));
+ function focusSummary(){
+  requestAnimationFrame(()=>{
+   const node=heading.current;
+   if(!node?.getClientRects().length)return;
+   node.focus({preventScroll:true});
+   node.scrollIntoView({block:'nearest'});
+  });
+ }
  async function analyze(topic:AnalysisTopic){
   if(busy)return;
   setError('');
-  if(results[topic]){setSelected(topic);return}
+  if(results[topic]){setSelected(topic);focusSummary();return}
   const abort=new AbortController();controller.current=abort;setBusy(topic);
   try{
    const value=await onAnalyze({date,person,topic},abort.signal);
    if(abort.signal.aborted)return;
    setResults(previous=>({...previous,[topic]:value}));setSelected(topic);
-   requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
+   focusSummary();
   }catch(error){if(!abort.signal.aborted){setFailedTopic(topic);setError(error instanceof Error?error.message:'วิเคราะห์ไม่สำเร็จ ลองอีกครั้งได้ครับ')}}
   finally{if(!abort.signal.aborted)setBusy(null)}
  }

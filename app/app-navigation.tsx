@@ -1,7 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { HomeIcon, TrendIcon, MealIcon, TrainingIcon, BodyScaleIcon } from './section-icons';
-import { today } from '../lib/data';
+import { today, type Entry } from '../lib/data';
 import { dateAt, weekDates } from '../lib/overview';
 
 const destinations = [
@@ -72,7 +72,12 @@ export function AppNavigation({ tab, navigate }: { tab: string; navigate: (name:
 }
 
 const weekdays = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
-export function MobileWeek({ day, onChange }: { day: string; onChange: (day: string) => void }) {
+export function DashboardWeek({ day, onChange, entries }: {
+  day: string;
+  onChange: (day: string) => void;
+  entries: Entry[];
+}) {
+  const logged = useMemo(() => new Set(entries.map(entry => entry.date)), [entries]);
   const current = today();
   return (
     <div className="mobile-week" role="group" aria-label="เลือกวันในสัปดาห์">
@@ -82,7 +87,9 @@ export function MobileWeek({ day, onChange }: { day: string; onChange: (day: str
           type="button"
           aria-pressed={date === day}
           aria-current={date === current ? 'date' : undefined}
-          aria-label={dateAt(date).toLocaleDateString('th-TH', { dateStyle: 'full', timeZone: 'UTC' })}
+          data-logged={logged.has(date) || undefined}
+          aria-label={dateAt(date).toLocaleDateString('th-TH', { dateStyle: 'full', timeZone: 'UTC' }) +
+            (logged.has(date) ? ' มีมื้อที่บันทึก' : '')}
           onClick={() => onChange(date)}
         >
           <span>{weekdays[i]}</span>
