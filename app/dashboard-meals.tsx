@@ -1,16 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { today, type Entry } from '../lib/data';
 import type { HouseholdPerson } from '../lib/household-dashboard';
 import { extraNutrientFields, known, nutritionNumber as n } from '../lib/nutrition-insights';
 import DashboardSheet from './dashboard-sheet';
 
-const meals: Record<string, string> = { Breakfast: 'มื้อเช้า', Lunch: 'มื้อกลางวัน', Dinner: 'มื้อเย็น', Snack: 'ของว่าง' };
+export const meals: Record<string, string> = { Breakfast: 'มื้อเช้า', Lunch: 'มื้อกลางวัน', Dinner: 'มื้อเย็น', Snack: 'ของว่าง' };
 const order = Object.keys(meals);
+export const mealOrder = (entry: Entry) => order.indexOf(entry.meal);
 export const sourceLabels = { label: 'จากฉลาก', estimate: 'ประมาณจาก ChatGPT', provided: 'ตัวเลขที่ให้มา', manual: 'กรอกเอง' };
-const source = (entry: Entry) => sourceLabels[entry.nutrition_source === 'chatgpt_estimate' ? 'estimate' : entry.nutrition_source || 'manual'];
+export const source = (entry: Entry) => sourceLabels[entry.nutrition_source === 'chatgpt_estimate' ? 'estimate' : entry.nutrition_source || 'manual'];
 const nutrients = { protein: 'โปรตีน', carbs: 'คาร์บ', fat: 'ไขมัน' };
 type Macros = Pick<Entry, keyof typeof nutrients>;
 
@@ -54,7 +55,7 @@ export default function DashboardMeals({ people, date, openDiary, goToToday }: P
   const filters = [{id: null, name: 'ทั้งคู่'}, ...people.map(p => p.profile)];
   const items = people.filter(p => !filter || p.profile.id === filter)
     .flatMap(p => p.entries.map(meal => ({ meal, profile: p.profile, key: `${p.profile.id}:${meal.id}` })))
-    .sort((a, b) => order.indexOf(a.meal.meal) - order.indexOf(b.meal.meal));
+    .sort((a, b) => mealOrder(a.meal) - mealOrder(b.meal));
   const selected = items.find(item => item.key === selectedKey);
 
   return (
@@ -97,7 +98,7 @@ export default function DashboardMeals({ people, date, openDiary, goToToday }: P
   );
 }
 
-function MealDetails({ meal, name }: { meal: Entry; name: string }) {
+export function MealDetails({ meal, name }: { meal: Entry; name: string }) {
   return <>
     <div className="meal-summary">
       <MealArt entry={meal}/>
@@ -114,12 +115,27 @@ function MealDetails({ meal, name }: { meal: Entry; name: string }) {
         <span>{label}</span><b>{known(value) ? `${n(value)} ${unit}` : 'ไม่ทราบ'}</b>
       </div>;
     })}
-    <small>ที่มา · {source(meal)}</small>
+    <small>ที่มา · <span>{source(meal)}</span>
+      {meal.portion_amount ? ` · ${n(meal.portion_amount)} ${meal.portion_unit === 'grams' ? 'g' : 'เสิร์ฟ'}` : ''}
+    </small>
+    {!!meal.ingredient_items?.length && (
+      <details className="entry-ingredients" open>
+        <summary>วัตถุดิบ ({meal.ingredient_items.length}) <ChevronDown size={16}/></summary>
+        <ul>
+          {meal.ingredient_items.map(item => (
+            <li key={item.id}>
+              <span>{item.food.name} <small>{{raw:'ดิบ', cooked:'สุก', as_sold:'ตามฉลาก / พร้อมใช้'}[item.food.state]}</small></span>
+              <b>{item.grams} {item.unit || 'g'}</b>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
   </>;
 }
 
 // Category illustrations are decorative. Meal names and values always come from entries.
-function MealArt({ entry }: { entry: Entry }) {
+export function MealArt({ entry }: { entry: Entry }) {
   const type = /สมูท|ปั่น|กาแฟ|smoothie|coffee/i.test(entry.name) ? 'Drink'
     : /ข้าวต้ม|โจ๊ก|ซุป|soup|congee/i.test(entry.name) ? 'Dinner'
     : Object.hasOwn(meals, entry.meal) ? entry.meal : 'Lunch';

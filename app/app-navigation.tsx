@@ -1,7 +1,9 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { HomeIcon, TrendIcon, MealIcon, TrainingIcon, BodyScaleIcon } from './section-icons';
-import { today, type Entry } from '../lib/data';
+import DashboardSheet from './dashboard-sheet';
+import { ChevronDown } from 'lucide-react';
+import { today } from '../lib/data';
 import { dateAt, weekDates } from '../lib/overview';
 
 const destinations = [
@@ -71,12 +73,22 @@ export function AppNavigation({ tab, navigate }: { tab: string; navigate: (name:
 }
 
 const weekdays = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
-export function DashboardWeek({ day, onChange, entries }: {
+type DateProps = {
   day: string;
   onChange: (day: string) => void;
-  entries: Entry[];
-}) {
-  const logged = useMemo(() => new Set(entries.map(entry => entry.date)), [entries]);
+  records: { date: string; profile_id: string }[];
+  profileId?: string;
+  weightLog?: boolean;
+};
+
+export function DayStrip({ day, onChange, records, profileId, weightLog }: DateProps) {
+  const logged = useMemo(() => {
+    const days = new Set<string>();
+    for (const entry of records) {
+      if (!profileId || entry.profile_id === profileId) days.add(entry.date);
+    }
+    return days;
+  }, [records, profileId]);
   const current = today();
   return (
     <div className="mobile-week" role="group" aria-label="เลือกวันในสัปดาห์">
@@ -88,7 +100,7 @@ export function DashboardWeek({ day, onChange, entries }: {
           aria-current={date === current ? 'date' : undefined}
           data-logged={logged.has(date) || undefined}
           aria-label={dateAt(date).toLocaleDateString('th-TH', { dateStyle: 'full', timeZone: 'UTC' }) +
-            (logged.has(date) ? ' มีมื้อที่บันทึก' : '')}
+            (logged.has(date) ? (weightLog ? ' มีบันทึกน้ำหนัก' : ' มีมื้อที่บันทึก') : '')}
           onClick={() => onChange(date)}
         >
           <span>{weekdays[i]}</span>
@@ -97,4 +109,35 @@ export function DashboardWeek({ day, onChange, entries }: {
       ))}
     </div>
   );
+}
+
+export function JournalDate(props: DateProps) {
+  const [open, setOpen] = useState(false);
+  const { day, onChange } = props;
+
+  function select(date: string) {
+    onChange(date);
+    setOpen(false);
+  }
+
+  return <>
+    <button className="date-label" aria-haspopup="dialog" aria-label={`เลือกวันที่ ${day}`} onClick={() => setOpen(true)}>
+      <span className="full-date">{dateAt(day).toLocaleDateString('th-TH',{dateStyle:'long',timeZone:'UTC'})}</span>
+      <span className="short-date">{dateAt(day).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'})}</span>
+      <ChevronDown size={16}/>
+    </button>
+    {open && <DashboardSheet title="เลือกวันที่" onDismiss={() => setOpen(false)}>
+      <div className="journal-dates">
+        <DayStrip {...props} onChange={select}/>
+        <form onSubmit={event => {
+          event.preventDefault();
+          select(String(new FormData(event.currentTarget).get('date')));
+        }}>
+          <label>วันที่ต้องการดู<input name="date" aria-label="Select date" type="date" defaultValue={day} required/></label>
+          <button className="primary sheet-action">ดูวันที่เลือก</button>
+        </form>
+        <button className="personal-link" onClick={() => select(today())}>กลับมาวันนี้</button>
+      </div>
+    </DashboardSheet>}
+  </>;
 }

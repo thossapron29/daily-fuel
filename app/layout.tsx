@@ -7,6 +7,7 @@ import './mobile-shell.css';
 import './ai-usage.css';
 import './appearance.css';
 import './settings.css';
+import './personal-pages.css';
 import { AppearanceProvider } from './appearance';
 import { headerColors, initialAppearance } from '../lib/appearance';
 import { brandIcon, tabIcon, touchIcon } from '../lib/app-icons';

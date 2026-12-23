@@ -1,6 +1,7 @@
 'use client';
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import Workspace from './workspace';
+import { localWeightResult, withProfileWeight, type Weight, type WeightResult } from '../lib/weight-log';
 import {pendingStore} from '../lib/training/outbox';
 import {scopeKey} from '../lib/training/storage';
 import {defaultProfiles,Profile,Entry,today,uid,getSupabase} from '../lib/data';
@@ -22,8 +23,8 @@ export default function Home(){
  },[]);
  useEffect(()=>{if(!selectionReady)return;try{sessionStorage.setItem('dailyfuel:selected-profile',who);sessionStorage.setItem('dailyfuel:selected-day',day)}catch{}},[selectionReady,who,day]);
  const setTab:React.Dispatch<React.SetStateAction<string>>=useCallback(value=>{const next=typeof value==='function'?value(tab):value;const path=tabPaths[next];if(!path)return;if(window.location.pathname!==path)window.history.pushState(null,'',path);setTabState(next);window.scrollTo(0,0)},[tab]);
- const [entries,setEntries]=useState<Entry[]>([]),[weights,setWeights]=useState<{id:string;profile_id:string;date:string;weight:number}[]>([]);
- const [weight,setWeight]=useState(0);
+ const weightRevision = useRef(0);
+ const [entries,setEntries]=useState<Entry[]>([]),[weights,setWeights]=useState<Weight[]>([]);
  const list=entries.filter(x=>x.profile_id===who&&x.date===day);
  const [authReady,setAuthReady]=useState(!db),[loadedAccount,setLoadedAccount]=useState<string|null>(null);
  const [loadFailure,setLoadFailure]=useState(''),[reloadVersion,setReloadVersion]=useState(0);
@@ -39,32 +40,49 @@ export default function Home(){
  },[]);
  useEffect(()=>{
   if(!db)return;
-  if(!account){setWeight(0);setProfiles(defaultProfiles);setEntries([]);setWeights([]);setLocalBackup(null);setLoadedAccount(null);return}
+  if(!account){setProfiles(defaultProfiles);setEntries([]);setWeights([]);setLocalBackup(null);setLoadedAccount(null);return}
   let cancelled=false;
+  const loadingRevision=weightRevision.current;
   setLoadFailure('');
   (async()=>{
    try{
     const defaults=defaultProfiles.map(profile=>({owner_id:account,slot:profile.id,name:profile.name,sex:profile.sex,age:profile.age,weight:profile.weight,height:profile.height,activity:profile.activity,body_fat:profile.body_fat,goal:profile.goal,adjustment:profile.adjustment,macro_plan:profile.macro_plan??'moderate'}));
     const bootstrap=await db.from('profiles').upsert(defaults,{onConflict:'owner_id,slot',ignoreDuplicates:true});
     if(bootstrap.error)throw bootstrap.error;
-    // Entries feed both the diary and historical overview; fetch beyond the API's row limit.
-    const loadEntries=async()=>{const rows:Entry[]=[];let cursor:string|null=null;for(;;){let query=db.from('entries').select('id,profile_id,date,meal,name,calories,protein,carbs,fat,nutrition_source,sodium_mg,total_sugar_g,free_sugar_g,portion_amount,portion_unit,ingredient_items').eq('owner_id',account).order('id').limit(500);if(cursor)query=query.gt('id',cursor);const result=await query;if(result.error)throw result.error;const page=result.data||[];rows.push(...page as Entry[]);if(page.length<500)break;cursor=page[page.length-1].id;}return {data:rows,error:null};};
+    // Fetch complete histories, including when an account exceeds the API page size.
+    const client = db;
+    async function loadHistory<T extends {id:string}>(table:'weights'|'entries',fields:string){
+     const rows:T[]=[];
+     let cursor:string|null=null;
+     for(;;){
+      let query=client.from(table).select(fields).eq('owner_id',account).order('id').limit(500);
+      if(cursor)query=query.gt('id',cursor);
+      const result=await query;
+      if(result.error)throw result.error;
+      const page=(result.data??[]) as unknown as T[];
+      rows.push(...page);
+      if(page.length<500)return rows;
+      cursor=page[page.length-1].id;
+     }
+    }
     const [ps,es,ws]=await Promise.all([
      db.from('profiles').select('*').eq('owner_id',account),
-     loadEntries(),
-     db.from('weights').select('*').eq('owner_id',account),
+     loadHistory<Entry>('entries','id,profile_id,date,meal,name,calories,protein,carbs,fat,nutrition_source,sodium_mg,total_sugar_g,free_sugar_g,portion_amount,portion_unit,ingredient_items'),
+     loadHistory<Weight>('weights','*'),
     ]);
-    for(const result of [ps,es,ws])if(result.error)throw result.error;
+    if(ps.error)throw ps.error;
     if(cancelled)return;
+    // A focus refresh started before the measurement committed. Read both tables again.
+    if(loadingRevision!==weightRevision.current){setReloadVersion(value=>value+1);return}
     const lookup=new Map((ps.data||[]).map(profile=>[profile.id,profile.slot]));
     const loadedProfiles=(ps.data||[]).map(profile=>({...profile,id:profile.slot,dbid:profile.id}));
     if(!loadedProfiles.some(profile=>profile.id==='new')||!loadedProfiles.some(profile=>profile.id==='ben'))throw new Error('โหลดโปรไฟล์ไม่ครบ กรุณาลองอีกครั้ง');
     setProfiles(loadedProfiles);
-    setEntries((es.data||[]).map(entry=>({...entry,profile_id:lookup.get(entry.profile_id)||entry.profile_id})));
-    setWeights((ws.data||[]).map(entry=>({...entry,profile_id:lookup.get(entry.profile_id)||entry.profile_id})));
+    setEntries(es.map(entry=>({...entry,profile_id:lookup.get(entry.profile_id)||entry.profile_id})));
+    setWeights(ws.map(entry=>({...entry,profile_id:lookup.get(entry.profile_id)||entry.profile_id})));
     // Only check legacy tables when this browser has a backup to migrate.
     let candidate:LocalBackup|null=null;
-    if(!es.data.length&&!ws.data?.length){
+    if(!es.length&&!ws.length){
      try{
       const backup=parseLocalBackup(localStorage.getItem('dailyfuel'));
       if(backup){
@@ -141,14 +159,33 @@ export default function Home(){
    return true;
   }catch{setError('บันทึกเป้าหมายไม่สำเร็จ กรุณาลองอีกครั้ง');return false}
  }
- async function addWeight(){
-  if(!Number.isFinite(weight)||weight<=0)return;
-  setError('');
-  try{
-   const x={id:uid(),profile_id:who,date:day,weight};
-   if(db){if(!account)throw new Error('กรุณาเข้าสู่ระบบ');const {error}=await db.from('weights').insert({...x,profile_id:dbid(who),owner_id:account}).select('id').single();if(error)throw error;}
-   const a=[...weights,x];if(!db)updateLocalSettings(profiles,a);setWeights(a);setWeight(0);
-  }catch(error){setError(messageOf(error,'บันทึกน้ำหนักไม่สำเร็จ'))}
+ async function addWeight(value:number):Promise<WeightResult>{
+  const profile=profiles.find(p=>p.id===who);
+  if(!profile||!Number.isFinite(value)||value<1||value>500||!Number.isInteger(value*10)){
+   throw new Error('กรอกน้ำหนัก 1–500 kg ทศนิยมไม่เกิน 1 ตำแหน่ง');
+  }
+  const id=uid();
+  let result:WeightResult;
+  if(db){
+   const profileId=dbid(who);
+   if(!account||!profileId)throw new Error('กรุณาเข้าสู่ระบบอีกครั้ง');
+   const {data,error}=await db.rpc('log_weight',{p_id:id,p_profile_id:profileId,p_date:day,p_weight:value});
+   if(error||!data)throw new Error('บันทึกน้ำหนักไม่สำเร็จ กรุณาลองอีกครั้ง');
+   if(typeof data.synced!=='boolean'||!Number.isFinite(data.profile_weight)||!data.recorded_at){
+    throw new Error('ไม่สามารถตรวจสอบผลการบันทึกน้ำหนักได้');
+   }
+   result=data;
+   weightRevision.current++;
+  }else{
+   result=localWeightResult(weights,profile,day,value);
+  }
+  const entry={id,profile_id:who,date:day,weight:value,recorded_at:result.recorded_at};
+  if(!db){
+   updateLocalSettings(withProfileWeight(profiles,who,result.profile_weight),[...weights,entry]);
+  }
+  setProfiles(previous=>withProfileWeight(previous,who,result.profile_weight));
+  setWeights(previous=>previous.some(row=>row.id===id)?previous:[...previous,entry]);
+  return result;
  }
  async function auth(signup:boolean){
   if(!db||authPending)return;
@@ -171,5 +208,5 @@ export default function Home(){
  }
 
 
- return <Workspace training={{db,owner:account??'demo',person:dbid(who)??who}} onFitnessSaved={()=>{if(db)setLocalBackup(null)}} key={account??'local'} analyzeNutrition={analyzeNutrition} account={account} cloud={!!db} email={email} password={password} error={error} setEmail={setEmail} setPassword={setPassword} setError={setError} auth={auth} authPending={authPending} authMessage={authMessage} signOut={signOut} localImport={localBackup?{profiles:localBackup.profiles.length,entries:localBackup.entries.length,weights:localBackup.weights.length}:null} importing={importing} importLocalData={importLocalData} cloudNotice={cloudNotice} profiles={profiles} who={who} setWho={setWho} tab={tab} setTab={setTab} day={day} setDay={setDay} entries={list} mealHistory={entries} weights={weights} weight={weight} setWeight={setWeight} saveProfile={saveProfile} addWeight={addWeight}/>
+ return <Workspace training={{db,owner:account??'demo',person:dbid(who)??who}} onFitnessSaved={()=>{if(db)setLocalBackup(null)}} key={account??'local'} analyzeNutrition={analyzeNutrition} account={account} cloud={!!db} email={email} password={password} error={error} setEmail={setEmail} setPassword={setPassword} setError={setError} auth={auth} authPending={authPending} authMessage={authMessage} signOut={signOut} localImport={localBackup?{profiles:localBackup.profiles.length,entries:localBackup.entries.length,weights:localBackup.weights.length}:null} importing={importing} importLocalData={importLocalData} cloudNotice={cloudNotice} profiles={profiles} who={who} setWho={setWho} tab={tab} setTab={setTab} day={day} setDay={setDay} entries={list} mealHistory={entries} weights={weights} saveProfile={saveProfile} addWeight={addWeight}/>
 }

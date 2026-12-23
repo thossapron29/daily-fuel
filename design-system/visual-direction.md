@@ -53,6 +53,14 @@ Group the shared journal by meal type. Filtering it leaves both summaries intact
 
 The Dashboard follows the shared appearance setting. Its dialogs are centered on larger screens and bottom-aligned on phones. Keep native keyboard focus and dismissal, allow dragging from the header and respect reduced motion and transparency.
 
+### Personal nutrition and weight
+
+`app/personal-pages.css` styles Statistics, Food and Weight. A shared date persists between tabs. The date button opens a Monday-first strip and native date picker. Its markers reflect the selected person and data type.
+
+- Statistics leads with the recorded daily average for one selected metric. Switch between energy and protein. The weekly graph shows a goal line, and the calendar sheet and month view retain both rings and over-goal markers. Missing days are excluded from averages. Recorded zeroes are included.
+- Food lists meals and the energy total. Open a meal to inspect the original serving, nutrient values, sources and ingredient history. Daily totals, partial coverage and the opt-in analysis live in the daily nutrient sheet. Logging still starts in ChatGPT.
+- Weight leads with the selected day's weight or the mean of that day's readings. Each chart point selects a date. Open history to see each individual record. A second reading on the latest day updates the profile to that individual reading. An older date adds history without replacing the current profile weight.
+
 ### Settings and PWA appearance
 
 Settings shows the selected profile with daily targets, then three entry points for editing the same draft. Save once to update that profile. Dismissing the sheet discards unsaved edits. The other group contains device appearance, plugin setup, monthly AI spending and account actions. Local backup import still depends on the existing eligibility checks.

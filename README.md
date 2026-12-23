@@ -61,6 +61,12 @@ Maintenance uses TDEE; Cutting starts at TDEE −300; Bulking starts at TDEE +20
 
 Macro grams use the selected calorie goal, at 4 kcal/g for protein/carbohydrates and 9 kcal/g for fat. Dashboard and Settings share the same helper. Display rounding can cause a small energy difference. Both initial profiles use generic example body data. Update them before using personal targets. Saved Supabase profiles are retained during updates.
 
+## Weight logs and profile sync
+
+For existing databases apply `supabase/migrations/20261223131425_log_weight_and_sync_profile.sql` before releasing the new client. Fresh installs include the function in `supabase/schema.sql`. The authenticated `log_weight` RPC locks the owner's profile and adds the measurement and profile update in one transaction. Earlier dates only extend history. For multiple readings on the newest day, the last saved reading sets the profile weight. The chart uses daily averages. Legacy records keep their original values and no timestamp is inferred. The demo writes both parts in one local snapshot.
+
+Run `supabase/verify-weight-log.sql` against an isolated database to verify owner separation, date handling and rollback. Browser tests use `tests/browser/personal-pages.js` in demo mode and `tests/browser/weight-sync.js` with the mock configuration described below.
+
 ## Read-only food diary
 
 Use **บันทึกผ่าน ChatGPT** from Today or Food to prepare a meal. Open the review link from ChatGPT and confirm the draft with the connected Daily Fuel account. The diary refreshes when the app regains focus. Switch date or profile to inspect the recorded meal, totals, optional nutrients, portion and any historical ingredient details. There are no create, edit or delete controls in the diary.

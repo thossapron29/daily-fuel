@@ -1,22 +1,23 @@
 'use client';
 
 import {useEffect,useState, type Dispatch, type SetStateAction} from 'react';
-import {AppNavigation, DashboardWeek, compactTitle} from './app-navigation';
+import {AppNavigation, DayStrip, JournalDate, compactTitle} from './app-navigation';
 import Avatar from './avatar';
 import Brand from './brand';
-import {BodyScaleIcon} from './section-icons';
+import WeightLog from './weight-journal';
+import {dateAt, shiftDays} from '../lib/overview';
 import AiUsage from './monthly-usage';
 import Training from './training/training';
 import type {Scope} from '../lib/training/storage';
-import {ArrowUpRight, ArrowRight, Plus, X, Settings, ChevronLeft, ChevronRight, ChevronDown, CalendarDays, Leaf, Check, LogOut} from 'lucide-react';
+import {ArrowUpRight, ArrowRight, X, Settings, ChevronLeft, ChevronRight, ChevronDown, Check, LogOut} from 'lucide-react';
 import NutritionOverview from './nutrition-overview';
 import HouseholdDashboard from './household-dashboard';
 import type {AnalysisRequest,AnalysisResult} from '../lib/nutrition-analysis';
 import {type Profile, type Entry, today} from '../lib/data';
 import FoodDiary from './food-journal';
 import SettingsPage from './settings-page';
+import type { AddWeight, Weight } from '../lib/weight-log';
 
-type Weight = {id:string;profile_id:string;date:string;weight:number};
 type Setter<T> = Dispatch<SetStateAction<T>>;
 type Props = {
   training:Scope; onFitnessSaved:()=>void;
@@ -28,8 +29,7 @@ type Props = {
   profiles:Profile[]; who:string; setWho:Setter<string>;
   tab:string; setTab:Setter<string>; day:string; setDay:Setter<string>;
   entries:Entry[]; mealHistory:Entry[]; weights:Weight[];
-  weight:number; setWeight:Setter<number>;
-  saveProfile:(profile:Profile)=>Promise<boolean>; addWeight:()=>Promise<void>;
+  saveProfile:(profile:Profile)=>Promise<boolean>; addWeight:AddWeight;
 };
 
 const nutritionChat='https://chatgpt.com/c/6addb2bb-1bdc-83ec-bb70-f24d87244f8d';
@@ -37,7 +37,7 @@ const nutritionChat='https://chatgpt.com/c/6addb2bb-1bdc-83ec-bb70-f24d87244f8d'
 export default function Workspace(props:Props) {
   const {account, cloud, email, password, error, setEmail, setPassword, setError, auth, authPending, authMessage, signOut, localImport, importing, importLocalData, cloudNotice,
     profiles, who, setWho, tab, setTab, day, setDay, entries, mealHistory, weights,
-    weight, setWeight, saveProfile, addWeight} = props;
+    saveProfile, addWeight} = props;
   const [online,setOnline]=useState(true);
   useEffect(()=>{
     const update=()=>setOnline(navigator.onLine);
@@ -47,19 +47,16 @@ export default function Workspace(props:Props) {
     return ()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)};
   },[]);
   const p = profiles.find(x=>x.id===who)!;
-  const dateText = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric'}).format(new Date(day+'T12:00:00'));
-  function changeDay(amount:number) {
-    const d = new Date(day+'T12:00:00');
-    d.setDate(d.getDate()+amount);
-    setDay(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
-  }
+  const changeDay = (amount: number) => setDay(shiftDays(day, amount));
   const dashboard = tab==='Dashboard';
   const settings = tab==='Settings';
-  const hasDay = ['Dashboard','Food diary','Weight log'].includes(tab);
+  const weightLog = tab==='Weight log';
+  const hasDay = dashboard || weightLog || tab==='Food diary';
+  const dailyPage = hasDay || tab==='Overview';
   const mobileTitle = compactTitle(tab,day);
   function selectPerson(id:string) {
     if(who===id)return;
-    setWeight(0);setError('');setWho(id);
+    setError('');setWho(id);
   }
 
   if (cloud && !account) return <div className="auth">
@@ -73,7 +70,7 @@ export default function Workspace(props:Props) {
     </form>
   </div>;
 
-  return <div className={dashboard?'shell dashboard-shell':settings?'shell settings-shell':'shell'}>
+  return <div className={dailyPage?'shell daily-shell':settings?'shell settings-shell':'shell'}>
     <header className="topbar">
       <button className="brand-button" aria-label="Daily Fuel home" onClick={()=>setTab('Dashboard')}><Brand/></button>
       <AppNavigation tab={tab} navigate={setTab}/>
@@ -86,31 +83,31 @@ export default function Workspace(props:Props) {
     </header>
 
     <main className="content">
-      {!dashboard&&!settings&&<div className={`page-heading ${hasDay?'dated-heading':''}`}><div className="desktop-heading">
-        <div className="eyebrow"><span/> A LITTLE BETTER, EVERY DAY</div>
-        <h1>{tab==='AI usage'?'ค่าใช้จ่าย AI รายเดือน':tab==='Training'?'Training.':tab==='Overview'?'A little progress, every day.':tab==='Food diary'?'Your daily bites.':tab==='Weight log'?'Small steps, real progress.':'A little more about you.'}</h1>
-        <p className="sub">{tab==='AI usage'?'ดูยอดการใช้ AI ของบัญชีนี้เทียบกับงบรายเดือน':tab==='Training'?`วางแผนและบันทึกการฝึกของ${p.name}`:tab==='Overview'?`ภาพรวมโภชนาการของ${p.name} ในจังหวะของตัวเอง`:tab==='Food diary'?'ดูมื้ออาหารและสารอาหารที่บันทึกไว้ในแต่ละวัน':tab==='Weight log'?'ค่อยๆ ดูแลตัวเอง ในจังหวะที่เป็นคุณ':'ปรับข้อมูลและเป้าหมายให้เหมาะกับตัวเอง'}</p>
-      </div>
-        {!hasDay&&<h1 className="mobile-title">{mobileTitle}</h1>}
-        {tab==='Food diary'&&<a className="primary chat-action chat-meal-link" href={nutritionChat}>บันทึกผ่าน ChatGPT <ArrowUpRight size={17}/></a>}
+      {!dailyPage&&!settings&&<div className="page-heading">
+        <div className="desktop-heading">
+          <div className="eyebrow"><span/> A LITTLE BETTER, EVERY DAY</div>
+          <h1>{tab==='AI usage'?'ค่าใช้จ่าย AI รายเดือน':'Training.'}</h1>
+          <p className="sub">{tab==='AI usage'?'ดูยอดการใช้ AI ของบัญชีนี้เทียบกับงบรายเดือน':`วางแผนและบันทึกการฝึกของ${p.name}`}</p>
+        </div>
+        <h1 className="mobile-title">{mobileTitle}</h1>
       </div>}
 
       {cloudNotice&&<p className="cloud-notice" role="status">{cloudNotice}</p>}
       {error&&<div className="alert" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}><X size={16}/></button></div>}
-      {hasDay&&<div className="day-toolbar">
+      {hasDay&&<div className={dashboard ? "day-toolbar" : "day-toolbar personal-toolbar"}>
         <h1 className="mobile-title" data-weekday={dashboard && day!==today() || undefined}>{mobileTitle}</h1>
         <div className="day-picker">
-        <button className="icon-button" aria-label="Previous day" onClick={()=>changeDay(-1)}><ChevronLeft size={17}/></button>
-        <label className="date-label">
-          {!dashboard&&<CalendarDays size={16}/>}
-          <span className="full-date">{dashboard?new Date(day+'T12:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}):`${day===today()?'Today, ':''}${dateText}`}</span>
-          <span className="short-date">{new Date(day+'T12:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'})}</span>
-          {dashboard&&<ChevronDown size={16}/>}
-          <input aria-label="Select date" type="date" value={day} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/>
-        </label>
-        <button className="icon-button" aria-label="Next day" onClick={()=>changeDay(1)}><ChevronRight size={17}/></button>
-      </div>
-        {dashboard?<DashboardWeek day={day} onChange={setDay} entries={mealHistory}/>:<span className="day-note"><Leaf size={14}/> Your pace. Your progress.</span>}
+          <button className="icon-button" aria-label="Previous day" onClick={()=>changeDay(-1)}><ChevronLeft size={17}/></button>
+          {dashboard ? <label className="date-label">
+            <span className="full-date">{dateAt(day).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}</span>
+            <span className="short-date">{dateAt(day).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit',timeZone:'UTC'})}</span>
+            <ChevronDown size={16}/>
+            <input aria-label="Select date" type="date" value={day} onChange={e=>{if(e.target.value)setDay(e.target.value)}}/>
+          </label> : <JournalDate key={tab} day={day} onChange={setDay} records={weightLog ? weights : mealHistory}
+            profileId={who} weightLog={weightLog}/>}
+          <button className="icon-button" aria-label="Next day" onClick={()=>changeDay(1)}><ChevronRight size={17}/></button>
+        </div>
+        {dashboard && <DayStrip day={day} onChange={setDay} records={mealHistory}/>}
       </div>}
       {tab==='Training'&&<Training key={props.training.person} scope={props.training} person={p} onSaved={props.onFitnessSaved}/>}
       {tab==='Overview'&&<NutritionOverview entries={mealHistory} profile={p} day={day} setDay={setDay} openDay={()=>setTab('Food diary')}/>}
@@ -122,12 +119,10 @@ export default function Workspace(props:Props) {
         goToToday={()=>setDay(today())}
       />}
 
-      {tab==='Food diary'&&<FoodDiary entries={entries} name={p.name} chatUrl={nutritionChat}/>}
+      {tab==='Food diary'&&<FoodDiary key={`${who}:${day}`} entries={entries} profile={p} date={day} chatUrl={nutritionChat}
+        account={account} cloud={cloud} onAnalyze={props.analyzeNutrition}/>}
 
-      {tab==='Weight log'&&<section className="panel weight-panel"><div className="section-heading"><div><span className="eyebrow">ONE STEP AT A TIME</span><h2 className="card-title">บันทึกน้ำหนักของ{p.name}</h2><p className="weight-profile-hint">แสดงเฉพาะข้อมูลของ{p.name} · สลับคนได้ที่ด้านบน</p></div><BodyScaleIcon size={27}/></div>
-        <form className="weight-form" onSubmit={e=>{e.preventDefault();addWeight()}}><label>น้ำหนักของ{p.name} (kg)<input required min="1" type="number" step="0.1" placeholder={String(p.weight)} value={weight||''} onChange={e=>setWeight(Number(e.target.value))}/></label><button className="primary"><Plus size={17}/> บันทึกน้ำหนัก</button></form>
-        {weights.filter(x=>x.profile_id===who).length?weights.filter(x=>x.profile_id===who).sort((a,b)=>b.date.localeCompare(a.date)).map(x=><div className="entry" key={x.id}><span>{x.date}</span><b>{x.weight} <small>kg</small></b></div>):<div className="simple-empty"><Leaf size={30}/><p>เริ่มบันทึกน้ำหนัก แล้วค่อยๆ ดูความเปลี่ยนแปลงไปด้วยกัน</p></div>}
-      </section>}
+      {weightLog&&<WeightLog key={who} profile={p} weights={weights} day={day} setDay={setDay} addWeight={addWeight}/>}
 
       {tab==='AI usage'&&<AiUsage db={props.training.db} onBack={()=>setTab('Settings')}/>}
       {settings&&<SettingsPage

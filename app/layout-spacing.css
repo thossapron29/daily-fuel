@@ -97,23 +97,14 @@
 .body-stats > div { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-4); font-size: 12px; }
 .body-stats .textbutton { min-height: 44px; margin: 0; font-size: 12px; }
 
-/* Shared forms and overview follow the same container rhythm. */
-.panel, .overview-main, .overview-summary, .overview-selected { padding: var(--card-padding); }
+/* Shared forms */
+.panel { padding: var(--card-padding); }
 .panel > .section-heading { flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .panel > .card-title { margin: var(--space-2) 0 var(--space-4); }
 .section-heading .card-title { margin-top: var(--space-2); }
 .auth-art img, .empty-state img { height: auto; }
 .save-status:empty { display: none; }
 .save-status { margin: 0; }
-.overview-layout { margin-top: 0; gap: var(--space-5); }
-.overview-top { flex-wrap: wrap; gap: var(--space-4); }
-.overview-top > div:first-child { min-width: 0; flex: 1 1 220px; }
-.overview-period { gap: var(--space-3); margin: var(--space-6) 0 var(--space-4); }
-.overview-period > div:first-child { min-width: 0; }
-.overview-arrows { flex-shrink: 0; gap: var(--space-2); }
-.overview-side { gap: var(--space-5); }
-.weight-form { flex-wrap: wrap; gap: var(--space-4); margin: var(--space-5) 0; }
-.weight-form > label { min-width: 180px; }
 .section-heading > div { min-width: 0; }
 
 @media (max-width: 1100px) {
@@ -127,7 +118,6 @@
 @media (max-width: 900px) {
   .lower-grid { grid-template-columns: 1fr; }
   .side-stack { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: stretch; }
-  .overview-layout { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 650px) {
@@ -156,10 +146,5 @@
   .extra-nutrient:last-child { grid-column: auto; }
   .body-stats { gap: var(--space-3); }
   .body-stats > div { gap: var(--space-3); }
-  .overview-side { grid-template-columns: minmax(0, 1fr); }
-  .overview-top > div:first-child { flex-basis: auto; }
-  .overview-period { flex-wrap: wrap; }
-  .overview-period h3 { font-size: 19px; }
-  .weight-form > label, .weight-form > .primary { width: 100%; }
   footer { margin-top: var(--space-5); }
 }

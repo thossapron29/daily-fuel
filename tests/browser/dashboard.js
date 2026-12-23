@@ -71,7 +71,7 @@ async (page) => {
     await p.getByRole('button',{name:/น้ำหนักและเป้าหมาย/}).click()
     check((await sheet.innerText()).includes('ล่าสุด 2026-12-20') && (await sheet.innerText()).includes('จากโปรไฟล์'), 'Weight sources')
     await sheet.getByRole('button',{name:/เบ้น/}).click()
-    await p.getByText('บันทึกน้ำหนักของเบ้น',{exact:true}).waitFor()
+    await p.getByRole('region',{name:'น้ำหนักของเบ้น',exact:true}).waitFor()
     await nav.getByRole('button',{name:'หน้าหลัก'}).click()
     await p.getByLabel('Previous day').click()
     check((await p.locator('.person-ben').innerText()).includes('เกินเป้า') &&
@@ -83,7 +83,7 @@ async (page) => {
     await meals.first().click()
     await sheet.getByRole('button',{name:'ดูมื้อทั้งหมดของเบ้น'}).click()
     await p.getByText('มื้อของเบ้น',{exact:true}).waitFor()
-    check(p.url().endsWith('/food-diary') && await p.getByLabel('Select date').inputValue() === '2026-12-23','Desktop diary keeps profile and date')
+    check(p.url().endsWith('/food-diary') && await p.getByRole('button',{name:'เลือกวันที่ 2026-12-23'}).isVisible(),'Desktop diary keeps profile and date')
     check(!errors.length, 'No browser errors ' + errors.join(', '))
     return checks
   } finally {

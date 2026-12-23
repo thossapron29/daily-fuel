@@ -89,8 +89,8 @@ label { text-transform: none; }
 .shell .profile-switch button.chosen { background: var(--paper); color: var(--blue-deep); }
 .shell .profile-switch button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .shell .profile-switch .avatar { flex-shrink: 0; }
-.shell .panel { border-radius: var(--radius); box-shadow: var(--shadow); }
-.shell .panel, .shell .overview-main, .shell .overview-summary, .shell .overview-selected { border-color: transparent; }
+.shell .panel { border-color: transparent; border-radius: var(--radius); box-shadow: var(--shadow); }
+
 .shell footer, .gpt-page .field-help, .gpt-page .save-status { font-size: .84rem; }
 .shell .textbutton { min-height: 44px; }
 .gpt-page { padding-block: calc(1.5rem + var(--safe-top)) calc(2rem + var(--safe-bottom)); }
@@ -100,7 +100,6 @@ label { text-transform: none; }
 .authbox .auth-local-note { font-size: .82rem; }
 .authbox .brand { font-size: 1.65rem; }
 :root[data-theme="dark"] .alert { background: #492720; color: var(--danger); }
-:root[data-theme="dark"] :is(.overview-over-text, .overview-selected-numbers em) { color: var(--danger); }
 :root[data-theme="dark"] .train-choices button:not([aria-pressed=true]) { color: var(--ink); }
 @media (min-width: 1025px) {
   :root { --header-height: 5.75rem; }
@@ -118,7 +117,7 @@ label { text-transform: none; }
   .shell .topbar .brand { font-size: 1.25rem; }
   .shell .content h1.mobile-title { font-size: clamp(1.7rem, 7vw, 2rem); font-weight: 750; letter-spacing: -.02em; }
   .shell .content .day-toolbar h1.mobile-title { font-size: 1.95rem; }
-  .shell.dashboard-shell .content .day-toolbar h1[data-weekday] { font-size: clamp(1.25rem, 5.8vw, 1.78rem); }
+  .shell.daily-shell .content .day-toolbar h1[data-weekday] { font-size: clamp(1.25rem, 5.8vw, 1.78rem); }
   .shell .topbar .app-navigation button:focus-visible { outline-color: white; outline-offset: -2px; }
   .shell .topbar .app-navigation button.selected:focus-visible { outline-color: #172744; }
   .shell .topbar .app-navigation button { font-size: clamp(.7rem, 3.2vw, .81rem); }

@@ -122,10 +122,14 @@ async (page) => {
     await p.getByText('มื้อทดสอบ', { exact: true }).waitFor()
     await check('Food', true, 34)
     const diary = p.locator('.diary-panel')
-    await diary.getByText('ประมาณจาก ChatGPT').waitFor()
-    await diary.getByText('0 mg', { exact: true }).waitFor()
+    const details = p.getByRole('dialog')
+    await diary.getByText('มื้อทดสอบ',{exact:true}).click()
+    await details.getByText('ประมาณจาก ChatGPT').waitFor()
+    await details.getByText('0 mg', { exact: true }).waitFor()
+    verify(await details.locator('form,input,select,textarea').count() === 0, 'Editable meal details')
+    await press('ปิด')
     verify(
-      (await diary.locator('button,input,form,select,textarea').count()) === 0,
+      (await diary.locator('button:not([aria-haspopup="dialog"]),input,form,select,textarea').count()) === 0,
       'Diary contains a write control',
     )
     verify(
@@ -134,8 +138,11 @@ async (page) => {
     )
     await press('Previous day')
     await diary.getByText('เมนูเดิม', { exact: true }).waitFor()
-    await diary.locator('.entry-ingredients summary').click()
-    await diary.getByText('12 ml', { exact: true }).waitFor()
+    await diary.getByText('เมนูเดิม', { exact: true }).click()
+    await details.getByText('12 ml', { exact: true }).waitFor()
+    await details.locator('.entry-ingredients summary').click()
+    await details.getByText('12 ml', { exact: true }).waitFor({state:'hidden'})
+    await press('ปิด')
     await press('นิว')
     await diary.getByText('ยังไม่มีมื้อในวันที่เลือก').waitFor()
     for (const path of ['recipes', 'pantry']) {
@@ -150,6 +157,7 @@ async (page) => {
     await select('น้ำหนัก', '/weight-log')
     await check('Weight', true, 34)
     // Simulate the visual viewport shrinking while the numeric keypad is open.
+    await press('บันทึกน้ำหนัก')
     await p.locator('.weight-form input').focus()
     await p.evaluate(() => {
       Object.defineProperty(window.visualViewport, 'height', {
@@ -164,6 +172,7 @@ async (page) => {
       window.visualViewport.dispatchEvent(new Event('resize'))
     })
     await nav.waitFor({ state: 'visible' })
+    await press('ปิด')
     await select('ฝึก', '/training')
     await p.getByLabel('เป้าหมายการฝึก').waitFor()
     await check('Training', true, 34)
@@ -173,7 +182,7 @@ async (page) => {
     await p.waitForURL('**/food-diary')
     await diary.getByText('มื้อของนิว').waitFor()
     verify(
-      (await p.getByLabel('Select date').inputValue()) === '2026-12-17',
+      await p.getByRole('button',{ name: 'เลือกวันที่ 2026-12-17' }).isVisible(),
       'Overview changed the date',
     )
     await p.goBack()

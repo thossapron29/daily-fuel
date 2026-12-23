@@ -1,36 +1,190 @@
 'use client';
-import {useMemo,useState} from 'react';
-import {ArrowRight,ChevronLeft,ChevronRight,Leaf} from 'lucide-react';
-import type {Entry,Profile} from '../lib/data';
-import {target,macroTargets} from '../lib/nutrition';
-import {dailyTotals,dateAt,monthDates,periodSummary,shiftDays,shiftMonth,weekDates,type DayTotal} from '../lib/overview';
 
-const number=(value:number)=>new Intl.NumberFormat('th-TH',{maximumFractionDigits:1}).format(value);
-const dateLabel=(date:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat('th-TH',{...options,timeZone:'UTC'}).format(dateAt(date));
-const weekday=['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
-function Rings({total,goal,proteinGoal}:{total?:DayTotal;goal:number;proteinGoal:number}){
- const energy=total?Math.min(100,total.calories/Math.max(1,goal)*100):0;
- const protein=total?Math.min(100,total.protein/Math.max(1,proteinGoal)*100):0;
- return <svg className="overview-rings" viewBox="0 0 60 60" aria-hidden="true"><circle className="ring-track" cx="30" cy="30" r="25"/>{energy>0&&<circle className="ring-energy" cx="30" cy="30" r="25" pathLength="100" strokeDasharray={`${energy} 100`}/>}<circle className="ring-track inner" cx="30" cy="30" r="17"/>{protein>0&&<circle className="ring-protein" cx="30" cy="30" r="17" pathLength="100" strokeDasharray={`${protein} 100`}/>} {total&&total.calories>goal&&<circle className="ring-over-dot" cx="55" cy="30" r="3"/>}</svg>
+import { useMemo, useState } from 'react';
+import { ArrowRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Egg, Flame } from 'lucide-react';
+import { today, type Entry, type Profile } from '../lib/data';
+import { householdDay } from '../lib/household-dashboard';
+import { dailyTotals, dateAt, monthDates, periodSummary, shiftDays, shiftMonth, weekDates, type DayTotal } from '../lib/overview';
+import DashboardSheet from './dashboard-sheet';
+import PersonSnapshot from './person-snapshot';
+
+const number = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 1});
+const format = (value: number | null) => value === null ? '—' : number.format(value);
+const dateLabel = (date: string, options: Intl.DateTimeFormatOptions) =>
+  dateAt(date).toLocaleDateString('th-TH', {...options, timeZone:'UTC'});
+const weekdays = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+
+function Rings({total, goal, proteinGoal}: {total?: DayTotal; goal: number; proteinGoal: number}) {
+  const progress = (value: number, target: number) => `${Math.min(100, value / Math.max(1, target) * 100)} 100`;
+  return (
+    <svg className="overview-rings" viewBox="0 0 60 60" aria-hidden="true">
+      <circle className="ring-track" cx="30" cy="30" r="25"/>
+      <circle className="ring-track inner" cx="30" cy="30" r="16"/>
+      {total && total.calories > 0 && <circle className="ring-energy" cx="30" cy="30" r="25"
+        pathLength="100" strokeDasharray={progress(total.calories, goal)}/>}
+      {total && total.protein > 0 && <circle className="ring-protein" cx="30" cy="30" r="16"
+        pathLength="100" strokeDasharray={progress(total.protein, proteinGoal)}/>}
+      {total && total.calories > goal && <circle className="ring-over-dot" cx="55" cy="30" r="5"/>}
+      {total && total.calories === 0 && total.protein === 0 && <circle className="ring-zero" cx="30" cy="30" r="4"/>}
+    </svg>
+  );
 }
-export default function NutritionOverview({entries,profile,day,setDay,openDay}:{entries:Entry[];profile:Profile;day:string;setDay:(day:string)=>void;openDay:()=>void}){
- const [period,setPeriod]=useState<'week'|'month'>('week');
- const totals=useMemo(()=>dailyTotals(entries,profile.id),[entries,profile.id]);
- const dates=period==='week'?weekDates(day):monthDates(day);
- const summary=periodSummary(dates,totals),selected=totals.get(day),goal=target(profile),proteinGoal=macroTargets(profile).protein;
- const monthOffset=(dateAt(dates[0]).getUTCDay()+6)%7;
- const periodTitle=period==='week'?`${dateLabel(dates[0],{day:'numeric',month:'short'})} – ${dateLabel(dates[6],{day:'numeric',month:'short',year:'numeric'})}`:dateLabel(day,{month:'long',year:'numeric'});
- const selectLabel=(date:string)=>{const value=totals.get(date);return `${dateLabel(date,{day:'numeric',month:'long',year:'numeric'})} ${value?`บันทึก ${value.count} มื้อ พลังงาน ${number(value.calories)} จาก ${number(goal)} กิโลแคลอรี โปรตีน ${number(value.protein)} จาก ${number(proteinGoal)} กรัม${value.calories>goal?' พลังงานสูงกว่าเป้าหมาย':''}`:'ไม่มีข้อมูลที่บันทึก'}`};
- return <div className="overview-layout">
-  <section className="overview-main" aria-labelledby="overview-title">
-   <div className="overview-top"><div><span className="eyebrow">A LITTLE AT A TIME</span><h2 id="overview-title">Your nourishment, in view.</h2><p>ทุกวันที่บันทึก คืออีกก้าวของการดูแลตัวเอง</p></div><div className="overview-segment" aria-label="ช่วงเวลาสรุป"><button type="button" aria-pressed={period==='week'} onClick={()=>setPeriod('week')}>สัปดาห์</button><button type="button" aria-pressed={period==='month'} onClick={()=>setPeriod('month')}>เดือน</button></div></div>
-   <div className="overview-period"><div><span>{period==='week'?'WEEKLY OVERVIEW':'MONTHLY OVERVIEW'}</span><h3>{periodTitle}</h3></div><div className="overview-arrows"><button aria-label={period==='week'?'สัปดาห์ก่อนหน้า':'เดือนก่อนหน้า'} onClick={()=>setDay(period==='week'?shiftDays(day,-7):shiftMonth(day,-1))}><ChevronLeft size={18}/></button><button aria-label={period==='week'?'สัปดาห์ถัดไป':'เดือนถัดไป'} onClick={()=>setDay(period==='week'?shiftDays(day,7):shiftMonth(day,1))}><ChevronRight size={18}/></button></div></div>
-   <div className="overview-calendar"><div className="overview-weekdays">{weekday.map(label=><span key={label}>{label}</span>)}</div><div className={`overview-days ${period==='month'?'monthly':'weekly'}`}>{period==='month'&&Array.from({length:monthOffset},(_,i)=><span key={`blank-${i}`}/>)}{dates.map(date=>{const total=totals.get(date);return <button key={date} className={`overview-date ${date===day?'active':''} ${total?'has-data':'no-data'}`} onClick={()=>setDay(date)} aria-label={selectLabel(date)} aria-pressed={date===day}><Rings total={total} goal={goal} proteinGoal={proteinGoal}/><span>{dateAt(date).getUTCDate()}</span><span className="overview-over-text" aria-hidden="true">{total&&total.calories>goal?'เกินเป้า':'\u00a0'}</span></button>})}</div></div>
-   <div className="overview-legend"><span><i className="legend-energy"/> พลังงาน</span><span><i className="legend-protein"/> โปรตีน</span><span><i className="legend-empty"/> ไม่มีบันทึก</span><span><i className="legend-over"/> พลังงานเกินเป้า</span></div>
-   <p className="overview-footnote">วงแสดงยอดที่บันทึกเทียบเป้าหมายปัจจุบัน · วงไม่เต็มอาจหมายถึงบันทึกยังไม่ครบ</p>
-  </section>
-  <aside className="overview-side"><section className="overview-summary"><span className="eyebrow">THE BIGGER PICTURE</span><h3>ค่อยๆ ดูแล ไปด้วยกัน</h3><p>ภาพรวม{period==='week'?'สัปดาห์':'เดือน'}นี้ของ{profile.name}</p><div className="overview-stat"><span>วันที่มีบันทึก</span><strong>{summary.days}<small> / {dates.length} วัน</small></strong></div><div className="overview-stat"><span>พลังงานเฉลี่ย</span><strong>{summary.calories===null?'—':number(summary.calories)}<small> kcal / วัน</small></strong></div><div className="overview-stat"><span>โปรตีนเฉลี่ย</span><strong>{summary.protein===null?'—':number(summary.protein)}<small> g / วัน</small></strong></div><p className="overview-summary-note"><Leaf size={15}/> ค่าเฉลี่ยคิดเฉพาะวันที่มีบันทึก และอาจไม่ครบทุกมื้อ</p></section>
-   <section className="overview-selected"><span className="eyebrow">A CLOSER LOOK</span><h3>{dateLabel(day,{day:'numeric',month:'long',year:'numeric'})}</h3>{selected?<><p>{selected.count} รายการที่บันทึก</p><div className="overview-selected-numbers"><div><span>พลังงาน</span><b>{number(selected.calories)} <small>/ {number(goal)} kcal</small></b>{selected.calories>goal&&<em>สูงกว่าเป้า {number(selected.calories-goal)} kcal</em>}</div><div><span>โปรตีน</span><b>{number(selected.protein)} <small>/ {number(proteinGoal)} g</small></b></div></div></>:<p>ยังไม่มีข้อมูลมื้ออาหารที่บันทึกในวันนี้</p>}<button onClick={openDay}>ดูมื้ออาหารวันที่เลือก <ArrowRight size={16}/></button></section>
-  </aside>
- </div>
+
+type Props = {
+  entries: Entry[];
+  profile: Profile;
+  day: string;
+  setDay: (day: string) => void;
+  openDay: () => void;
+};
+
+export default function NutritionOverview({entries, profile, day, setDay, openDay}: Props) {
+  const [period, setPeriod] = useState<'week' | 'month'>('week');
+  const [metric, setMetric] = useState<'calories' | 'protein'>('calories');
+  const [sheet, setSheet] = useState<'metric' | 'calendar' | 'day' | null>(null);
+  const totals = useMemo(() => dailyTotals(entries, profile.id), [entries, profile.id]);
+  const weekly = period === 'week';
+  const dates = weekly ? weekDates(day) : monthDates(day);
+  const summary = periodSummary(dates, totals);
+  const [selected] = householdDay([profile], entries, day);
+  const {goal, macros: {protein: proteinGoal}} = selected;
+  const current = today();
+  const first = dateAt(dates[0]);
+  const offset = (first.getUTCDay() + 6) % 7;
+  const crossesYear = first.getUTCFullYear() !== dateAt(dates.at(-1)!).getUTCFullYear();
+  const range = weekly
+    ? `${dateLabel(dates[0], {day:'numeric', month:'short', year:crossesYear ? 'numeric' : undefined})} – ${dateLabel(dates[6], {day:'numeric',month:'short',year:'numeric'})}`
+    : dateLabel(day, {month:'long', year:'numeric'});
+  const move = (amount: number) => setDay(weekly ? shiftDays(day, amount * 7) : shiftMonth(day, amount));
+  const periodName = weekly ? 'สัปดาห์' : 'เดือน';
+
+  function dayDescription(date: string, value?: DayTotal) {
+    const label = dateLabel(date, {dateStyle:'full'});
+    if (!value) return `${label} ไม่มีข้อมูลที่บันทึก`;
+    return `${label} บันทึก ${value.count} รายการ พลังงาน ${format(value.calories)} จาก ${format(goal)} กิโลแคลอรี โปรตีน ${format(value.protein)} จาก ${format(proteinGoal)} กรัม${value.calories > goal ? ' พลังงานสูงกว่าเป้าหมาย' : ''}`;
+  }
+
+  const energy = metric === 'calories';
+  const unit = energy ? 'kcal' : 'g';
+  const target = energy ? goal : proteinGoal;
+  const max = Math.max(target * 1.2, ...dates.map(date => totals.get(date)?.[metric] ?? 0));
+  const active = totals.get(day);
+  const title = energy ? 'พลังงานเฉลี่ย' : 'โปรตีนเฉลี่ย';
+
+  const calendar = <>
+    <div className="overview-calendar">
+      <div className="overview-weekdays" aria-hidden="true">
+        {weekdays.map(label => <span key={label}>{label}</span>)}
+      </div>
+      <div className="overview-days">
+        {dates.map((date, i) => {
+          const total = totals.get(date);
+          return (
+            <button key={date} className="overview-date" data-logged={!!total || undefined}
+              style={i === 0 ? {gridColumnStart:offset + 1} : undefined}
+              onClick={() => {setDay(date); setSheet(null);}} aria-label={dayDescription(date, total)}
+              aria-pressed={date === day} aria-current={date === current ? 'date' : undefined}>
+              <Rings total={total} goal={goal} proteinGoal={proteinGoal}/>
+              <span>{dateAt(date).getUTCDate()}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+    <div className="overview-legend">
+      <span>พลังงาน</span><span>โปรตีน</span><span>ไม่มีบันทึก</span><span>พลังงานเกินเป้า</span>
+    </div>
+    <p className="personal-note">วงแสดงยอดที่บันทึกเทียบกับเป้าหมายปัจจุบัน วงไม่เต็มอาจเกิดจากบันทึกยังไม่ครบ</p>
+  </>;
+
+  return (
+    <div className="personal-page overview-page">
+      <div className="overview-title">
+        <h1>สถิติ</h1>
+        <div className="overview-segment" role="group" aria-label="ช่วงเวลาสรุป">
+          <button aria-pressed={weekly} onClick={() => setPeriod('week')}>สัปดาห์</button>
+          <button aria-pressed={!weekly} onClick={() => setPeriod('month')}>เดือน</button>
+        </div>
+      </div>
+      <section className="personal-card overview-main" aria-label={`สถิติราย${periodName}ของ${profile.name}`}>
+        <div className="overview-period">
+          <button className="icon-button" aria-label={`${periodName}ก่อนหน้า`} onClick={() => move(-1)}>
+            <ChevronLeft size={19}/>
+          </button>
+          <h2 aria-live="polite">{range}</h2>
+          <button className="icon-button" aria-label={`${periodName}ถัดไป`} onClick={() => move(1)}>
+            <ChevronRight size={19}/>
+          </button>
+        </div>
+
+        <div className="overview-summary">
+          <button aria-haspopup="dialog" onClick={() => setSheet('metric')}>{title}<ChevronDown size={16}/></button>
+          <div className="focus-value" aria-live="polite">
+            <strong>{format(summary[metric])}</strong> <small>{unit} / วัน</small>
+          </div>
+          <small>{summary.days ? `เฉลี่ยจาก ${summary.days} วันที่มีบันทึก` : `ยังไม่มีบันทึกใน${periodName}นี้`}</small>
+        </div>
+        {weekly ? (
+          <div className="weekly-bars" role="group" aria-label={title}>
+            {dates.map((date, i) => {
+              const total = totals.get(date);
+              const value = total?.[metric];
+              return (
+                <button key={date} className="bar-day" aria-label={dayDescription(date, total)}
+                  aria-pressed={date === day} aria-current={date === current ? 'date' : undefined}
+                  data-logged={!!total || undefined} onClick={() => setDay(date)}>
+                  <span className="bar-track">
+                    <span style={{height: `${(value ?? 0) / max * 100}%`}}/>
+                  </span>
+                  <span>{weekdays[i]}</span>
+                </button>
+              );
+            })}
+            <span className="bar-target" style={{top: `${(1 - target / max) * 100}%`}}>
+              <span>เป้า {format(target)} {unit}</span>
+            </span>
+          </div>
+        ) : calendar}
+        <div className="overview-selected">
+          <button className="selected-info" onClick={() => setSheet('day')} aria-haspopup="dialog">
+            <b>{dateLabel(day, {dateStyle:'medium'})} <ChevronRight size={14}/></b>
+            <small>{active ? `${format(active[metric])} ${unit} · ${active.count} รายการ` : 'ยังไม่มีรายการ'}</small>
+          </button>
+          <button className="personal-link" aria-label="ดูมื้ออาหารวันที่เลือก" onClick={openDay}>
+            ดูมื้ออาหาร <ChevronRight size={17}/>
+          </button>
+        </div>
+      </section>
+      {weekly && <button className="calendar-link personal-link" aria-haspopup="dialog" onClick={() => setSheet('calendar')}>
+        <CalendarDays size={18}/> ดูปฏิทินพลังงานและโปรตีน
+      </button>}
+
+      {sheet === 'metric' && (
+        <DashboardSheet title="สถิติที่ต้องการดู" onDismiss={() => setSheet(null)}>
+          <p>เฉลี่ยเฉพาะ {summary.days} จาก {dates.length} วัน อาจบันทึกไม่ครบทุกมื้อ</p>
+          {(['calories','protein'] as const).map(key => (
+            <button key={key} className="daily-row" aria-pressed={metric === key}
+              onClick={() => { setMetric(key); setSheet(null); }}>
+              <span className={`daily-symbol${key === 'protein' ? ' warm' : ''}`}>
+                {key === 'calories' ? <Flame size={22}/> : <Egg size={22}/>}
+              </span>
+              <span className="row-copy"><b>{key === 'calories' ? 'พลังงานเฉลี่ย' : 'โปรตีนเฉลี่ย'}</b>
+                <small>{format(summary[key])} {key === 'calories' ? 'kcal' : 'g'} / วัน</small>
+              </span>
+              {metric === key && <Check size={19}/>}
+            </button>
+          ))}
+        </DashboardSheet>
+      )}
+      {sheet === 'calendar' && (
+        <DashboardSheet title={range} onDismiss={() => setSheet(null)}>{calendar}</DashboardSheet>
+      )}
+      {sheet === 'day' && (
+        <DashboardSheet title={dateLabel(day, {dateStyle:'long'})} onDismiss={() => setSheet(null)}>
+          <PersonSnapshot person={selected}/>
+          <button className="primary sheet-action" onClick={openDay}>ดูมื้อของ{profile.name}<ArrowRight size={17}/></button>
+        </DashboardSheet>
+      )}
+    </div>
+  );
 }

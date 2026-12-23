@@ -1,12 +1,13 @@
 import type { Profile } from './nutrition';
 import type { Entry } from './data';
+import type { Weight } from './weight-log';
 
 export type LocalBackup = {
   pantry: unknown[];
   profiles: Profile[];
   recipes: unknown[];
   entries: Entry[];
-  weights: { id: string; profile_id: string; date: string; weight: number }[];
+  weights: Weight[];
 };
 
 // Read-only conversion: never delete the original dailyfuel browser snapshot.

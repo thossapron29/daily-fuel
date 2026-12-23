@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, CircleAlert, CircleCheck, Sparkles } from 'lucide-react';
 import type { Entry, Profile } from '../lib/data';
+import { latestWeight, type Weight } from '../lib/weight-log';
 import { goalOption, macroOption } from '../lib/nutrition';
 import { householdDay, type HouseholdPerson } from '../lib/household-dashboard';
 import { nutritionNumber as n } from '../lib/nutrition-insights';
@@ -11,6 +12,7 @@ import { BodyScaleIcon } from './section-icons';
 import Avatar from './avatar';
 import NutritionAnalysis from './nutrition-analysis';
 import DashboardSheet from './dashboard-sheet';
+import PersonSnapshot from './person-snapshot';
 import DashboardMeals, { MacroValues, sourceLabels } from './dashboard-meals';
 
 type Props = {
@@ -19,7 +21,7 @@ type Props = {
   date: string;
   account: string | null;
   cloud: boolean;
-  weights: { profile_id: string; date: string; weight: number }[];
+  weights: Weight[];
   onAnalyze: (args: AnalysisRequest, signal: AbortSignal) => Promise<AnalysisResult>;
   openDiary: (person: string) => void;
   openWeights: (person: string) => void;
@@ -84,58 +86,7 @@ export default function HouseholdDashboard(props: Props) {
   );
 }
 
-function PersonSnapshot({ person, openDiary }: { person: HouseholdPerson } & Pick<Props, 'openDiary'>) {
-  const { profile, entries, totals, goal, macros } = person;
-  const logged = entries.length > 0;
-  const progress = Math.min(1, Math.max(0, totals.calories / Math.max(1, goal)));
-  const angle = progress * Math.PI * 2;
-  const gap = goal - totals.calories;
-  const gradient = `ring-${profile.id}`;
-
-  return (
-    <section className={`person-snapshot person-${profile.id}`} aria-labelledby={`snapshot-${profile.id}`}>
-      <div className="person-energy-ring">
-        <div className="energy-avatar" aria-hidden="true">
-          <svg viewBox="0 0 100 100" fill="none">
-            <defs>
-              <linearGradient id={gradient} x1="0" x2=".8" y1="1" y2="0">
-                <stop stopColor="#6c9dfd"/><stop offset="1" stopColor="#284fae"/>
-              </linearGradient>
-            </defs>
-            <circle cx="50" cy="50" r="45" stroke="var(--track)" strokeWidth="8"/>
-            {progress > 0 && <>
-              <circle cx="50" cy="50" r="45" stroke={gap < 0 ? 'var(--carbs)' : `url(#${gradient})`}
-                strokeWidth="8" pathLength="100" strokeLinecap="round"
-                strokeDasharray={`${progress * 100} 100`} transform="rotate(-90 50 50)"/>
-              <circle cx={50 + 45 * Math.sin(angle)} cy={50 - 45 * Math.cos(angle)} r="2" fill="white"/>
-            </>}
-          </svg>
-          <Avatar ben={profile.id === 'ben'}/>
-        </div>
-        <div className="snapshot-copy">
-          <div className="daily-heading">
-            <h2 id={`snapshot-${profile.id}`} title={profile.name}>{profile.name}</h2>
-            <button className="person-meal-count" aria-label={`ดูบันทึกอาหารของ${profile.name} ${entries.length} รายการ`}
-              onClick={() => openDiary(profile.id)}>
-              {entries.length} รายการ <ChevronRight size={16}/>
-            </button>
-          </div>
-          <div className="energy-values" role="img"
-            aria-label={`${logged ? 'พลังงานที่บันทึก ' + n(totals.calories) : 'ยังไม่มีรายการ'} จากเป้าหมาย ${n(goal)} kcal`}>
-            <strong>{logged ? n(totals.calories) : '—'}</strong><small>/ {n(goal)} kcal</small>
-          </div>
-          <span className={gap < 0 ? 'over-goal' : undefined}>
-            {!logged ? 'ยังไม่มีรายการ' : gap === 0 ? 'ถึงเป้าพอดี' :
-              `${gap < 0 ? 'เกินเป้า' : 'ห่างจากเป้า'} ${n(Math.abs(gap))} kcal`}
-          </span>
-        </div>
-      </div>
-      <MacroValues values={logged ? totals : null} targets={macros} name={profile.name}/>
-    </section>
-  );
-}
-
-function PersonCoverage({ person, date }: { person: HouseholdPerson; date: string }) {
+export function PersonCoverage({ person, date }: { person: HouseholdPerson; date: string }) {
   const { profile, entries, coverage, sources, missing } = person;
   return (
     <div className="person-coverage">
@@ -180,8 +131,7 @@ function PersonCoverage({ person, date }: { person: HouseholdPerson; date: strin
 function WeightSummary({ profiles, weights, openWeights }: Pick<Props, 'profiles' | 'weights' | 'openWeights'>) {
   const [open, setOpen] = useState(false);
   const people = profiles.map(profile => {
-    const latest = weights.reduce<Props['weights'][number] | undefined>((prev, item) =>
-      item.profile_id === profile.id && (!prev || item.date > prev.date) ? item : prev, undefined);
+    const latest = latestWeight(weights, profile.id);
     return { profile, weight: latest?.weight ?? profile.weight, date: latest?.date };
   });
   return <>
@@ -208,9 +158,30 @@ function WeightSummary({ profiles, weights, openWeights }: Pick<Props, 'profiles
   </>;
 }
 
+export type AnalysisProps = Pick<Props, 'account' | 'date' | 'cloud' | 'onAnalyze'>;
+
+export function PersonAnalysis({ person, account, date, cloud, onAnalyze }: {person: HouseholdPerson} & AnalysisProps) {
+  const { profile, entries: meals, goal, macros } = person;
+  const snapshot = JSON.stringify([account, profile.id, date, profile.name, profile.goal, profile.macro_plan,
+    goal, macros, meals.map(e => [e.id,e.meal,e.name,e.calories,e.protein,e.carbs,e.fat,e.sodium_mg,
+      e.total_sugar_g,e.free_sugar_g,e.nutrition_source])]);
+  return (
+    <>
+      <details className="analysis-preview">
+        <summary>มื้อและเป้าหมาย · {n(goal)} kcal <ChevronDown size={16}/></summary>
+        <MacroValues values={macros} name={profile.name}/>
+        {meals.map(meal => <p key={meal.id}>{meal.name} · {n(meal.calories)} kcal</p>)}
+        <small>รวมค่าโปรตีน คาร์บ ไขมัน โซเดียม น้ำตาล และที่มาของตัวเลขที่บันทึกไว้ในแต่ละรายการ</small>
+      </details>
+      <NutritionAnalysis key={snapshot} title={`มองภาพรวมของ${profile.name}`} name={profile.name}
+        date={date} person={profile.id as 'new'|'ben'} mealCount={meals.length} cloud={cloud} onAnalyze={onAnalyze}/>
+    </>
+  );
+}
+
 function AnalysisChooser({ people, account, date, cloud, onAnalyze }: {
   people: HouseholdPerson[];
-} & Pick<Props, 'account' | 'date' | 'cloud' | 'onAnalyze'>) {
+} & AnalysisProps) {
   // Mount lazily, then keep both independent result caches until their inputs change.
   const [status, setStatus] = useState<'unused' | 'open' | 'closed'>('unused');
   const [selected, setSelected] = useState<string | null>(null);
@@ -236,23 +207,11 @@ function AnalysisChooser({ people, account, date, cloud, onAnalyze }: {
           </button>
         ))}
       </div>
-      {people.map(({ profile, entries: meals, goal, macros }) => {
-        const snapshot = JSON.stringify([account, profile.id, date, profile.name, profile.goal, profile.macro_plan,
-          goal, macros, meals.map(e => [e.id,e.meal,e.name,e.calories,e.protein,e.carbs,e.fat,e.sodium_mg,
-            e.total_sugar_g,e.free_sugar_g,e.nutrition_source])]);
-        return (
-          <div key={profile.id} hidden={profile.id !== selected}>
-            <details className="analysis-preview">
-              <summary>มื้อและเป้าหมาย · {n(goal)} kcal <ChevronDown size={16}/></summary>
-              <MacroValues values={macros} name={profile.name}/>
-              {meals.map(meal => <p key={meal.id}>{meal.name} · {n(meal.calories)} kcal</p>)}
-              <small>รวมค่าโปรตีน คาร์บ ไขมัน โซเดียม น้ำตาล และที่มาของตัวเลขที่บันทึกไว้ในแต่ละรายการ</small>
-            </details>
-            <NutritionAnalysis key={snapshot} title={`มองภาพรวมของ${profile.name}`} name={profile.name}
-              date={date} person={profile.id as 'new'|'ben'} mealCount={meals.length} cloud={cloud} onAnalyze={onAnalyze}/>
-          </div>
-        );
-      })}
+      {people.map(p => (
+        <div key={p.profile.id} hidden={p.profile.id !== selected}>
+          <PersonAnalysis person={p} account={account} date={date} cloud={cloud} onAnalyze={onAnalyze}/>
+        </div>
+      ))}
     </DashboardSheet>}
   </>;
 }

@@ -1,4 +1,4 @@
-.mobile-title,.mobile-chat,.short-date {display:none}
+.mobile-title,.short-date {display:none}
 
 /* One navigation tree for the desktop header and the compact app dock. */
 @media (max-width: 1024px) {
@@ -31,7 +31,6 @@
   .topbar .top-actions {gap:8px;min-width:0;}
   .top-actions .settings-button {order:2;background:var(--glass);color:var(--ink);height:44px;width:44px;flex-shrink:0;}
   .top-actions .settings-button.active {background:var(--ink);color:var(--paper)}
-  .mobile-chat {display:flex;align-items:center;gap:6px;min-height:44px;padding-inline:10px;color:var(--blue-deep);font-size:13px;font-weight:750;text-decoration:none;}
   .topbar .profile-switch {min-width:0;background:var(--glass);border-radius:28px;gap:0;padding:2px;}
   .topbar .profile-switch button {min-width:44px;min-height:44px;justify-content:center;padding:5px;gap:6px;}
   .topbar .profile-switch button.chosen {box-shadow:0 2px 6px #55432010;padding-right:12px;}
@@ -100,7 +99,7 @@
   .day-toolbar .date-label {padding:0 4px;gap:6px;min-height:44px;line-height:1.4;font-size:14px;}
   .day-toolbar .date-label svg {color:var(--ink);width:17px;height:17px;}
   .day-toolbar .day-picker .icon-button{color:var(--ink);}
-  .shell .panel,.overview-layout :is(.overview-main,.overview-selected,.overview-summary) {
+  .shell .panel {
     border:1px solid #182e530b;border-radius:24px;
     box-shadow:var(--surface-shadow)
   }
@@ -109,31 +108,6 @@
 }
 
 @media(max-width:1024px) {
-  .weight-panel .eyebrow,.weight-profile-hint {display:none;}
-  .diary-panel .card-title,.weight-panel .card-title {font-size:19px;}
-  .diary-panel .section-heading {margin:0}
-  .diary-panel .entry {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;}
-  .diary-panel .meal-icon {display:none}
-  .diary-panel .entry-description {display:contents}
-  .diary-panel .entry-description>b {grid-column:1;grid-row:1;overflow-wrap:anywhere;font-size:16px;}
-  .diary-panel .entry>b {grid-column:2;grid-row:1;color:var(--primary)}
-  .diary-panel .mobile-chat {display:flex;margin-top:12px;justify-content:center;color:var(--primary);font-weight:700;}
-  .diary-panel .entry-description>:not(b) {grid-column:1/-1;min-width:0;font-size:13px;}
-  .diary-panel .entry-extra-nutrition {margin:2px 0}
-  .diary-panel .entry-extra-nutrition summary {min-height:38px;line-height:1.6;padding:7px 0}
-  .diary-panel .entry-extra-nutrition dl {margin:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--ground);padding:12px;gap:5px;border-radius:14px;}
-  .diary-panel .entry-extra-nutrition dl>div {display:block;font-size:12px}
-  .diary-panel .entry-extra-nutrition dd {margin:0;overflow-wrap:anywhere;}
-  .weight-panel .weight-form {margin-top:12px;}
-  .overview-layout {gap:14px;margin-top:0}
-  .overview-top>div:first-child,.overview-period>div>span,.overview-side .eyebrow {display:none}
-  .overview-main .overview-segment {display:grid;grid-template-columns:1fr 1fr;width:100%;background:var(--track);}
-  .overview-main .overview-period {margin:10px 0 12px;gap:4px;}
-  .overview-main .overview-period h3 {font-size:17px;margin:0}
-  .overview-layout .overview-calendar {background:var(--canvas)}
-  .overview-main .overview-arrows{gap:4px;}
-  .overview-layout .overview-side{gap:14px}
-  .overview-summary h3,.overview-selected h3{margin-top:0}
   .training .train-choices.train-tabs {
     display:flex; max-width:100%; overflow-x:auto; flex-wrap:nowrap;
     border-bottom:1px solid #23324e20; margin:0 0 15px; gap:4px; padding:0;
@@ -163,15 +137,12 @@
 @media(max-width:650px) {
   .shell .topbar .app-navigation {inset-inline-start:max(12px,env(safe-area-inset-left));inset-inline-end:max(12px,env(safe-area-inset-right))}
   .shell .training .train-tabs button {font-size:13px}
-  .shell .overview-main,.shell .overview-selected,.shell .overview-summary {padding:16px;}
 }
 
 @media(max-width:365px) {
   .topbar .brand {font-size:19px}
   .topbar .brand-mark {width:29px;height:29px;margin-right:6px;}
   .topbar .top-actions {gap:3px}
-  .top-actions .mobile-chat {padding-inline:0;font-size:11.5px;white-space:nowrap}
-  .top-actions .mobile-chat svg {display:none}
   .topbar .profile-switch button.chosen {padding:4px;}
   .topbar .profile-switch button.chosen>span {max-width:34px}
   .topbar .profile-switch button.chosen {background:var(--paper);border-color:var(--primary);}
@@ -180,8 +151,6 @@
   .day-toolbar .date-label svg {display:none}
   .train-choices.train-tabs {gap:1px}
   .shell .training .train-tabs button {font-size:12px;padding-inline:3px}
-  .diary-panel .entry-extra-nutrition dl>div {font-size:11px}
-  .overview-main .overview-period h3 {font-size:15px;}
 }
 @media(max-height:500px) and (min-width:550px) and (max-width:1024px) {
   html:has(.shell) {--dock-bottom:max(5px,env(safe-area-inset-bottom));--dock-clearance:calc(64px + var(--dock-bottom))}
