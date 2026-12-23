@@ -1,3 +1,4 @@
+import { headerColors } from '../lib/appearance';
 import { installIcons } from '../lib/app-icons';
 import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
@@ -9,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#FFFAED',
-    theme_color: '#FFF0BC',
+    background_color: headerColors.light,
+    theme_color: headerColors.light,
     lang: 'th',
     icons: installIcons,
   };

@@ -18,7 +18,10 @@ test('PWA, Apple and tab icons have matching public files and declared pixel siz
   const {default:manifest}=await import(await moduleUrl('../app/manifest.ts'));
   const {brandIcon,tabIcon,touchIcon}=await import(await moduleUrl('../lib/app-icons.ts'));
   const asset=src=>readFile(new URL('../public'+src,import.meta.url));
-  const {icons}=manifest();
+  const {icons,theme_color,background_color,display}=manifest();
+  assert.equal(display,'standalone');
+  assert.equal(theme_color,'#FFF0BC');
+  assert.equal(background_color,theme_color);
   assert.deepEqual(icons.map(i=>[i.sizes,i.purpose]),[['192x192','any'],['512x512','any'],['512x512','maskable']]);
   assert.match((await asset(brandIcon)).toString(),/viewBox="0 0 128 128"/);
   for (const icon of [...icons,{src:touchIcon,sizes:'180x180'},{src:tabIcon,sizes:'32x32'}]) {

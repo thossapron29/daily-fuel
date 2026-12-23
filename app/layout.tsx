@@ -5,6 +5,10 @@ import './household-dashboard.css';
 import './training.css';
 import './mobile-shell.css';
 import './ai-usage.css';
+import './appearance.css';
+import './settings.css';
+import { AppearanceProvider } from './appearance';
+import { headerColors, initialAppearance } from '../lib/appearance';
 import { brandIcon, tabIcon, touchIcon } from '../lib/app-icons';
 import PwaRegistration from './pwa-registration';
 export const metadata = {
@@ -21,17 +25,20 @@ export const metadata = {
   },
 };
 export const viewport = {
-  themeColor: '#FFF0BC',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="th">
+    <html lang="th" suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content={headerColors.light} suppressHydrationWarning/>
+        <script dangerouslySetInnerHTML={{ __html: initialAppearance }}/>
+      </head>
       <body>
         <PwaRegistration />
-        {children}
+        <AppearanceProvider>{children}</AppearanceProvider>
       </body>
     </html>
   );

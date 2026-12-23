@@ -1,0 +1,111 @@
+async (page) => {
+  // Playwright CLI expression for an isolated Daily Fuel demo, never a signed-in account.
+  const context = await page.context().browser().newContext({
+    viewport: {width: 393, height: 852}, isMobile: true, hasTouch: true,
+    colorScheme: 'light', locale: 'th-TH', timezoneId: 'Asia/Bangkok', reducedMotion: 'reduce',
+  })
+  const p = await context.newPage()
+  p.setDefaultTimeout(4000)
+  const client = await context.newCDPSession(p)
+  const errors = [], results = []
+  const check = (ok, name) => { if (!ok) throw Error(name); results.push(name) }
+  p.on('pageerror', error => errors.push(error.message))
+  p.on('console', event => { if (event.type() === 'error') errors.push(event.text()) })
+  const button = name => p.getByRole('button',{name, exact: typeof name === 'string'})
+  const press = name => button(name).click()
+  const open = name => p.locator('.settings-row').filter({hasText:name}).click()
+  const sheet = p.getByRole('dialog')
+  const field = id => sheet.locator('#nutrition-' + id)
+  const state = () => p.evaluate(() => JSON.parse(localStorage.getItem('dailyfuel') || 'null'))
+  async function theme(mode, color) {
+    await p.waitForFunction(([m,c]) => document.documentElement.dataset.theme === m &&
+      document.querySelector('meta[name=theme-color]')?.content === c, [mode, color])
+    const correct = await p.evaluate(c => {
+      const style = el => getComputedStyle(el).backgroundColor
+      return [document.documentElement, document.body, document.querySelector('.topbar')]
+        .every(el => style(el) === c)
+    }, mode === 'dark' ? 'rgb(38, 53, 81)' : 'rgb(255, 240, 188)')
+    check(correct, mode + ' header and status area')
+  }
+  try {
+    await client.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:59,bottom:34}})
+    await p.goto('http://127.0.0.1:3317/settings')
+    await p.locator('.settings-page').waitFor()
+    await p.addStyleTag({content:'nextjs-portal{display:none!important}'})
+    await theme('light','#FFF0BC')
+    check((await p.locator('.brand-button').boundingBox()).y >= 59,'Top inset')
+    await p.emulateMedia({colorScheme:'dark'})
+    await theme('dark','#263551')
+    await press('สว่าง')
+    await theme('light','#FFF0BC')
+    await p.reload()
+    await p.locator('.settings-page').waitFor()
+    await theme('light','#FFF0BC')
+    await press('ตามระบบ')
+    await theme('dark','#263551')
+    await press('มืด')
+    await p.emulateMedia({colorScheme:'light'})
+    await theme('dark','#263551')
+    check((await p.getByRole('link',{name:/เชื่อมต่อ ChatGPT/}).getAttribute('href')) === '/gpt', 'ChatGPT link')
+    await press('นิว')
+    await open('ข้อมูลส่วนตัว')
+    await field('name').fill('ทดสอบ')
+    await p.keyboard.press('Escape')
+    await sheet.waitFor({state:'hidden'})
+    check((await state()) === null, 'Dismiss without saving')
+    await open('ข้อมูลส่วนตัว')
+    check((await field('name').inputValue()) === 'นิว','Discard unsaved edits')
+    await field('name').fill('นิว ทดสอบ')
+    await field('sex').selectOption('male')
+    await field('age').fill('10')
+    await field('height').fill('165.5')
+    await field('weight').fill('62.5')
+    await field('activity').selectOption('1.375')
+    await field('body_fat').fill('20')
+    await press('พลังงาน')
+    await press('บันทึกเป้าหมาย')
+    await sheet.getByRole('alert').waitFor()
+    check(await field('age').isVisible() && await state() === null, 'Invalid field in another section')
+    await field('age').fill('32')
+    check((await sheet.innerText()).includes('Katch–McArdle'), 'Optional body fat changes formula')
+    await press('พลังงาน')
+    await sheet.locator('[value=gain]').check()
+    await sheet.locator('summary').click()
+    await field('adjustment').fill('137')
+    await sheet.locator('.editor-advanced button').click()
+    check(await field('adjustment').inputValue() === '200','Default adjustment reset')
+    await field('adjustment').fill('130')
+    await press('สารอาหาร')
+    await sheet.locator('[value=higher]').check()
+    check((await sheet.locator('.target-preview').innerText()).includes('2,124'), 'TDEE and adjustment preview')
+    await press('บันทึกเป้าหมาย')
+    await sheet.waitFor({state:'hidden'})
+    const data = await state()
+    const user = data.profiles.find(profile => profile.id === 'new')
+    check(user.name === 'นิว ทดสอบ' && user.sex === 'male' && user.height === 165.5 &&
+      user.weight === 62.5 && user.activity === 1.375 && user.age === 32 && user.body_fat === 20 &&
+      user.goal === 'gain' && user.macro_plan === 'higher' && user.adjustment === 130, 'Saved complete profile')
+    await press('เบ้น')
+    check((await p.locator('.profile-summary').innerText()).includes('2,267'), 'Other profile still independent')
+    await press('หน้าหลัก')
+    check((await p.locator('.person-new').innerText()).includes('2,124'), 'Dashboard reflects saved target')
+    await p.reload()
+    await p.locator('.person-new').filter({hasText:'2,124'}).waitFor()
+    await press('Settings')
+    await press('นิว ทดสอบ')
+    await open('ข้อมูลส่วนตัว')
+    await field('body_fat').fill('')
+    check((await sheet.innerText()).includes('Mifflin–St Jeor'), 'Clearing body fat restores formula')
+    await press('ปิด')
+    await press(/ค่าใช้จ่าย AI รายเดือน/)
+    await p.waitForURL('**/ai-usage')
+    await p.goBack()
+    await p.locator('.settings-page').waitFor()
+    for (const width of [320,375,393,768,1024,1440]) {
+      await p.setViewportSize({width,height:852})
+      check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Settings ' + width)
+    }
+    check(!errors.length, errors.join(' ') || 'No browser errors')
+    return results
+  } finally { await context.close() }
+}

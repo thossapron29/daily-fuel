@@ -103,17 +103,6 @@
 .panel > .card-title { margin: var(--space-2) 0 var(--space-4); }
 .section-heading .card-title { margin-top: var(--space-2); }
 .auth-art img, .empty-state img { height: auto; }
-.nutrition-settings { display: grid; gap: var(--section-gap); }
-.gpt-settings-link { max-width: 1020px; margin-inline: auto; margin-bottom: var(--section-gap); }
-.nutrition-settings .panel { padding: var(--card-padding); margin: 0; }
-.nutrition-settings h2 { font-size: 24px; line-height: 1.4; }
-.nutrition-inputs { gap: var(--space-5) var(--space-4); margin: var(--space-5) 0; align-items: start; }
-.nutrition-inputs label { gap: var(--space-2); font-size: 14px; }
-.body-fat-field { padding: 0; }
-.body-fat-field .field-help { position: static; }
-.nutrition-settings .field-help { font-size: 12px; line-height: 1.7; }
-.nutrition-settings .sub, .goal-description, .goal-offset, .goal-explainer, .nutrition-result p, .nutrition-result .result-macro-plan, .nutrition-save > p { font-size: 14px; line-height: 1.7; }
-.nutrition-save { gap: var(--space-4); padding: 0; }
 .save-status:empty { display: none; }
 .save-status { margin: 0; }
 .overview-layout { margin-top: 0; gap: var(--space-5); }
@@ -149,7 +138,6 @@
   .page-heading { align-items: flex-start; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-4); }
   .page-heading h1 { font-size: 28px; }
   .page-heading .sub { font-size: 14px; }
-  .dashboard-quick-log { display: none; }
   .day-toolbar { margin-bottom: var(--space-4); }
   .day-note { display: none; }
   .date-label { font-size: 13px; }
@@ -168,8 +156,6 @@
   .extra-nutrient:last-child { grid-column: auto; }
   .body-stats { gap: var(--space-3); }
   .body-stats > div { gap: var(--space-3); }
-  .nutrition-settings h2 { font-size: 22px; }
-  .nutrition-inputs { column-gap: var(--space-3); }
   .overview-side { grid-template-columns: minmax(0, 1fr); }
   .overview-top > div:first-child { flex-basis: auto; }
   .overview-period { flex-wrap: wrap; }

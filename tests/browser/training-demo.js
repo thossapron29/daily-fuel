@@ -76,7 +76,7 @@ async (page) => {
       await size('History')
     }
     await p.screenshot({ path: 'output/playwright/history.png' })
-    await click('Food diary')
+    await click('อาหาร')
     await see('ยังไม่มีมื้อในวันที่เลือก')
     const chat = p.getByRole('link', { name: 'บันทึกผ่าน ChatGPT' })
     if (!(await chat.getAttribute('href'))?.startsWith('https://chatgpt.com/'))

@@ -7,31 +7,11 @@
   .household-people .avatar { display: none; }
 }
 
-/* Today has a compact header and a two-person overview. Other tabs keep their own shell. */
 .shell.dashboard-shell {
-  --ink: #1b2a45;
-  --muted: #5a677e;
-  --paper: #fff;
-  --ground: #f4f6fa;
-  --line: #e7eaf1;
-  --track: #edf0f6;
-  --primary: #325bb9;
-  --protein: #426cd4;
-  --carbs: #b97b11;
-  --fat: #7386b4;
-  --warn: #995709;
-  --good: #25725c;
-  --glass: #ffffffb8;
-  --shadow: 0 2px 4px #1d355408, 0 9px 32px -9px #1d355411, inset 0 0 0 1px #13234606;
   --pad: clamp(1.375rem, 2.1vw, 2rem);
   --radius: 1.625rem;
   --section-gap: 1.35rem;
   --gutter: clamp(1rem, 4vw, 3rem);
-  color: var(--ink);
-  font: 100%/1.45 -apple-system, BlinkMacSystemFont, 'Inter', 'Sukhumvit Set', 'Noto Sans Thai', system-ui, sans-serif;
-  font-optical-sizing: auto;
-  font-variant-numeric: tabular-nums;
-  background: linear-gradient(170deg, var(--butter-soft), var(--haze, #fff9e8) 12rem, var(--ground) 27rem) no-repeat, var(--ground);
 }
 .dashboard-shell .topbar, .dashboard-shell .content {
   width: min(100%, calc(71rem + 2 * var(--gutter)));
@@ -68,9 +48,6 @@
   font-weight: 650;
   box-shadow: 0 3px 7px #2443a016;
 }
-.dashboard-shell :is(button, a, summary) { touch-action: manipulation; }
-.dashboard-shell :is(button, a, summary):active { opacity: .68; }
-.dashboard-shell :is(button, a, summary):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .dashboard-shell .content .day-toolbar {
   display: grid;
   grid-template-columns: auto 1fr auto auto auto;
@@ -137,17 +114,6 @@
   border-radius: 50%;
   background: currentColor;
 }
-@media (min-width: 1025px) {
-  .dashboard-shell .topbar nav { order: initial; width: auto; gap: .28rem; }
-  .dashboard-shell .topbar nav button { padding: .65rem clamp(.65rem, 1.1vw, 1rem); font-size: .94rem; border-radius: 2rem; font-weight: 580; }
-  .dashboard-shell .topbar nav button.selected { background: var(--paper); color: var(--primary); font-weight: 690; box-shadow: 0 1px 4px #a7914a19; }
-  .dashboard-shell nav .nav-compact { display: block; }
-  .dashboard-shell nav .nav-full { display: none; }
-}
-@media (display-mode: standalone) and (min-width: 1025px) {
-  .dashboard-shell .topbar { background: var(--butter-soft); }
-}
-
 /* Energy and macros use independent targets, even when the journal is filtered. */
 .household-dashboard, .dashboard-side { display: grid; gap: var(--section-gap); align-content: start; }
 .household-dashboard, .household-dashboard :where(*) { min-width: 0; overflow-wrap: anywhere; }
@@ -162,7 +128,7 @@
 .energy-avatar { position: relative; flex: none; width: clamp(6rem, 8.8vw, 7.55rem); aspect-ratio: 1; }
 .energy-avatar > svg:first-child { width: 100%; display: block; }
 .energy-avatar .avatar { position: absolute; inset: 15%; width: 70%; height: 70%; }
-.dashboard-shell .avatar { --ink: #23324e; --blue-soft: #e5edfd; --primary: #385bac; --blue-deep: #29488f; --butter-soft: #fff0bc; }
+.avatar { --ink: #23324e; --blue-soft: #e5edfd; --primary: #385bac; --blue-deep: #29488f; --butter-soft: #fff0bc; }
 .snapshot-copy { flex: 1; color: var(--muted); font-size: .93rem; }
 .daily-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; color: var(--ink); }
 .snapshot-copy h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -331,8 +297,6 @@ html:has(.dashboard-sheet[open]) { overflow: hidden; }
 }
 @media (max-width: 1024px) {
   .shell.dashboard-shell { --pad: clamp(1.1rem, 2.3vw, 1.4rem); --gutter: clamp(1rem, 3.5vw, 2rem); --section-gap: 1rem; }
-  .shell.dashboard-shell .topbar .app-navigation { background: #172948ed; -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%); }
-  .shell.dashboard-shell:has(.app-navigation:not([data-keyboard]))::after { background: linear-gradient(transparent, var(--ground) 85%); }
   .dashboard-shell .content .day-toolbar { margin: .5rem 0 1.25rem; grid-template-columns: 1fr auto auto auto; }
   .dashboard-shell .day-toolbar .mobile-title { grid-column: 1; grid-row: 1; line-height: 1.15; }
   .dashboard-shell .day-toolbar .date-label { grid-column: 1; grid-row: 2; margin: -.25rem 0 0; padding: 0; font-size: .92rem; }
@@ -360,7 +324,6 @@ html:has(.dashboard-sheet[open]) { overflow: hidden; }
     --pad: clamp(.95rem, 4.6vw, 1.35rem);
     --radius: 1.5rem;
     --section-gap: .875rem;
-    background: linear-gradient(164deg, var(--butter-soft), var(--haze, #fff9e8) 8.5rem, var(--ground) 21rem) no-repeat, var(--ground);
   }
   .dashboard-shell .topbar { padding-block: calc(.62rem + env(safe-area-inset-top)) .25rem; gap: .3rem; }
   .dashboard-shell .top-actions { gap: .5rem; }
@@ -427,41 +390,6 @@ html:has(.dashboard-sheet[open]) { overflow: hidden; }
   .daily-row { gap: .45rem; }
   .daily-row strong small { display: block; }
   .household-dashboard h2 { font-size: 1.12rem; }
-}
-@media (prefers-color-scheme: dark) {
-  .shell.dashboard-shell {
-    color-scheme: dark;
-    --paper: #1d2636;
-    --ink: #f4f6fc;
-    --ground: #101624;
-    --butter-soft: #263551;
-    --butter-wash: #493825;
-    --butter-ink: #ffd58b;
-    --haze: #192336;
-    --muted: #b2bfd7;
-    --primary: #abc7ff;
-    --blue-soft: #2b3d61;
-    --blue-deep: #c6daff;
-    --blue-hover: #344d7f;
-    --track: #354258;
-    --line: #344159;
-    --warn: #ffd58b;
-    --good: #8be3c0;
-    --glass: #22304cdb;
-    --protein: #85abff;
-    --carbs: #f9bb59;
-    --fat: #b0bde5;
-  }
-  @media (min-width: 1025px) {
-    .dashboard-shell .topbar .app-navigation button.selected { color: var(--primary); }
-    .dashboard-shell .topbar .app-navigation button:hover { color: var(--ink); background: var(--glass); }
-  }
-}
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  .shell.dashboard-shell { --glass: var(--paper); }
-  @media (max-width: 1024px) {
-    .shell.dashboard-shell .topbar .app-navigation { background: #182b47; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  }
 }
 @media (prefers-contrast: more) {
   .dashboard-shell :is(.daily-panel, .person-snapshot, .meal-filters, .daily-track, .sheet-panel) { outline: 1px solid currentColor; }

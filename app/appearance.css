@@ -1,0 +1,138 @@
+/* Keep Thai shaping separate from the system font used for numbers and Latin text. */
+@font-face{font-family:FuelThai;font-display:swap;src:local("Sukhumvit Set Text"),local("SukhumvitSet-Text");font-weight:100 499;unicode-range:U+0E00-0E7F}
+@font-face{font-family:FuelThai;font-display:swap;src:local("Sukhumvit Set Medium"),local("SukhumvitSet-Medium");font-weight:500 599;unicode-range:U+0E00-0E7F}
+@font-face{font-family:FuelThai;font-display:swap;src:local("Sukhumvit Set Bold"),local("SukhumvitSet-Bold");font-weight:600 900;unicode-range:U+0E00-0E7F}
+@font-face {
+  font-family: FuelThaiFallback;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0E00-0E7F;
+  src: url('../node_modules/@fontsource-variable/noto-sans-thai/files/noto-sans-thai-thai-wght-normal.woff2') format('woff2');
+}
+
+:root {
+  --ground: #f4f6fa;
+  --warn: #995709;
+  --good: #25725c;
+  --glass: #ffffffb8;
+  --shadow: 0 2px 4px #1d355408, 0 9px 32px -9px #1d355411, inset 0 0 0 1px #13234606;
+  --action: #335aba;
+  --danger: #ae3626;
+  --haze: #fff9e8;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+  background-color: var(--butter-soft);
+  font-family: FuelThai, FuelThaiFallback, -apple-system, BlinkMacSystemFont, system-ui, Thonburi, sans-serif;
+  font-optical-sizing: auto;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #1d2636;
+  --ink: #f4f6fc;
+  --ground: #101624;
+  --butter-soft: #263551;
+  --butter-wash: #493825;
+  --butter-ink: #ffd58b;
+  --haze: #192336;
+  --muted: #b2bfd7;
+  --primary: #abc7ff;
+  --blue-soft: #2b3d61;
+  --blue-deep: #c6daff;
+  --blue-hover: #344d7f;
+  --track: #354258;
+  --line: #344159;
+  --warn: #ffd58b;
+  --good: #8be3c0;
+  --glass: #22304cdb;
+  --protein: #85abff;
+  --carbs: #f9bb59;
+  --fat: #b0bde5;
+  --canvas: #141e30;
+  --danger: #ffab9f;
+  --blue-line: #42557a;
+  --butter-hover: #eec573;
+  --shadow: 0 2px 5px #0001, inset 0 0 0 1px #ffffff08;
+}
+/* In standalone mode the system may sample the document behind the status bar.
+   The first solid stop includes the safe area AND header. No diagonal seam. */
+body {
+  background-color: var(--butter-soft);
+  background-image: linear-gradient(180deg,
+    var(--butter-soft) calc(var(--safe-top) + var(--header-height, 4rem)),
+    var(--haze) calc(var(--safe-top) + 10rem),
+    var(--ground) calc(var(--safe-top) + 22rem));
+  background-repeat: no-repeat;
+  min-height: 100dvh;
+  font-size: 100%;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+:where(button, a, summary, label, input, select) { touch-action: manipulation; }
+:where(button, a, summary):active { opacity: .68; }
+:is(button, a, summary, input, textarea, select):focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+:where(a) { color: var(--primary); }
+h1, .page-heading h1 { letter-spacing: -.02em; line-height: 1.3; }
+h2, h3, .section-heading h3 { letter-spacing: -.012em; }
+input, select, textarea, .authbox input { font-size: max(1rem, 16px); }
+label { text-transform: none; }
+.primary { background: var(--action); color: white; }
+.primary:hover { background: #254996; }
+.shell .topbar { background: var(--butter-soft); border-bottom: none; }
+.shell .top-actions .settings-button { background: var(--glass); color: var(--ink); }
+.shell .top-actions .settings-button.active { background: var(--action); color: white; }
+.shell .topbar .brand { font-weight: 765; letter-spacing: -.055em; }
+.shell .topbar .brand > span:not(.brand-mark) { font-weight: 460; }
+.shell .profile-switch button.chosen { background: var(--paper); color: var(--blue-deep); }
+.shell .profile-switch button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.shell .profile-switch .avatar { flex-shrink: 0; }
+.shell .panel { border-radius: var(--radius); box-shadow: var(--shadow); }
+.shell .panel, .shell .overview-main, .shell .overview-summary, .shell .overview-selected { border-color: transparent; }
+.shell footer, .gpt-page .field-help, .gpt-page .save-status { font-size: .84rem; }
+.shell .textbutton { min-height: 44px; }
+.gpt-page { padding-block: calc(1.5rem + var(--safe-top)) calc(2rem + var(--safe-bottom)); }
+.gpt-hero-icon { color: #1b2a45; }
+.authbox { padding-block: calc(2rem + var(--safe-top)) calc(2rem + var(--safe-bottom)); }
+.authbox label, .authbox p, .cloud-state-card p { font-size: .95rem; }
+.authbox .auth-local-note { font-size: .82rem; }
+.authbox .brand { font-size: 1.65rem; }
+:root[data-theme="dark"] .alert { background: #492720; color: var(--danger); }
+:root[data-theme="dark"] :is(.overview-over-text, .overview-selected-numbers em) { color: var(--danger); }
+:root[data-theme="dark"] .train-choices button:not([aria-pressed=true]) { color: var(--ink); }
+@media (min-width: 1025px) {
+  :root { --header-height: 5.75rem; }
+  .shell .topbar nav { order: initial; width: auto; gap: .25rem; }
+  .shell .topbar nav button { padding: .65rem clamp(.6rem, 1vw, 1rem); font-size: .94rem; border-radius: 2rem; font-weight: 580; }
+  .shell .topbar nav button:hover { background: var(--glass); color: var(--ink); }
+  .shell .topbar nav button.selected { background: var(--paper); color: var(--primary); font-weight: 690; box-shadow: 0 1px 4px #a7914a19; }
+  .shell .topbar .top-actions { margin-left: 0; }
+  .shell .topbar .profile-switch { background: var(--glass); border-radius: 2rem; padding: 3px; }
+  .shell .topbar .top-divider { display: none; }
+  .shell .topbar .brand { font-size: 1.55rem; }
+}
+@media (max-width: 1024px) {
+  .shell .topbar { padding-block: calc(.5rem + var(--safe-top)) .25rem; }
+  .shell .topbar .brand { font-size: 1.25rem; }
+  .shell .content h1.mobile-title { font-size: clamp(1.7rem, 7vw, 2rem); font-weight: 750; letter-spacing: -.02em; }
+  .shell .content .day-toolbar h1.mobile-title { font-size: 1.95rem; }
+  .shell.dashboard-shell .content .day-toolbar h1[data-weekday] { font-size: clamp(1.25rem, 5.8vw, 1.78rem); }
+  .shell .topbar .app-navigation button:focus-visible { outline-color: white; outline-offset: -2px; }
+  .shell .topbar .app-navigation button.selected:focus-visible { outline-color: #172744; }
+  .shell .topbar .app-navigation button { font-size: clamp(.7rem, 3.2vw, .81rem); }
+  .shell .topbar .app-navigation button.selected { font-weight: 700; }
+  .shell .topbar .profile-switch button.chosen { border-color: transparent; }
+  .shell .training .train-clock { top: max(8px, var(--safe-top)); }
+}
+@media (max-width: 365px) {
+  .shell .topbar .brand { font-size: 1.1rem; }
+  .shell .content .day-toolbar h1.mobile-title { font-size: 1.66rem; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root, :root[data-theme] { --glass: var(--paper); }
+  @media (max-width: 1024px) {
+    .shell .topbar .app-navigation { background: #182b47; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}

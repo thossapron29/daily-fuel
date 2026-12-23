@@ -14,7 +14,7 @@ import HouseholdDashboard from './household-dashboard';
 import type {AnalysisRequest,AnalysisResult} from '../lib/nutrition-analysis';
 import {type Profile, type Entry, today} from '../lib/data';
 import FoodDiary from './food-journal';
-import NutritionSettings from './nutrition-settings';
+import SettingsPage from './settings-page';
 
 type Weight = {id:string;profile_id:string;date:string;weight:number};
 type Setter<T> = Dispatch<SetStateAction<T>>;
@@ -54,6 +54,7 @@ export default function Workspace(props:Props) {
     setDay(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
   }
   const dashboard = tab==='Dashboard';
+  const settings = tab==='Settings';
   const hasDay = ['Dashboard','Food diary','Weight log'].includes(tab);
   const mobileTitle = compactTitle(tab,day);
   function selectPerson(id:string) {
@@ -72,7 +73,7 @@ export default function Workspace(props:Props) {
     </form>
   </div>;
 
-  return <div className={dashboard?'shell dashboard-shell':'shell'}>
+  return <div className={dashboard?'shell dashboard-shell':settings?'shell settings-shell':'shell'}>
     <header className="topbar">
       <button className="brand-button" aria-label="Daily Fuel home" onClick={()=>setTab('Dashboard')}><Brand/></button>
       <AppNavigation tab={tab} navigate={setTab}/>
@@ -85,7 +86,7 @@ export default function Workspace(props:Props) {
     </header>
 
     <main className="content">
-      {!dashboard&&<div className={`page-heading ${hasDay?'dated-heading':''}`}><div className="desktop-heading">
+      {!dashboard&&!settings&&<div className={`page-heading ${hasDay?'dated-heading':''}`}><div className="desktop-heading">
         <div className="eyebrow"><span/> A LITTLE BETTER, EVERY DAY</div>
         <h1>{tab==='AI usage'?'ค่าใช้จ่าย AI รายเดือน':tab==='Training'?'Training.':tab==='Overview'?'A little progress, every day.':tab==='Food diary'?'Your daily bites.':tab==='Weight log'?'Small steps, real progress.':'A little more about you.'}</h1>
         <p className="sub">{tab==='AI usage'?'ดูยอดการใช้ AI ของบัญชีนี้เทียบกับงบรายเดือน':tab==='Training'?`วางแผนและบันทึกการฝึกของ${p.name}`:tab==='Overview'?`ภาพรวมโภชนาการของ${p.name} ในจังหวะของตัวเอง`:tab==='Food diary'?'ดูมื้ออาหารและสารอาหารที่บันทึกไว้ในแต่ละวัน':tab==='Weight log'?'ค่อยๆ ดูแลตัวเอง ในจังหวะที่เป็นคุณ':'ปรับข้อมูลและเป้าหมายให้เหมาะกับตัวเอง'}</p>
@@ -95,7 +96,6 @@ export default function Workspace(props:Props) {
       </div>}
 
       {cloudNotice&&<p className="cloud-notice" role="status">{cloudNotice}</p>}
-      {tab==='Settings'&&localImport&&<section className="local-import"><div><span className="eyebrow">BRING YOUR GOOD DAYS WITH YOU</span><h3>นำเข้าข้อมูลเดิมจากอุปกรณ์นี้</h3><p>{localImport.profiles} โปรไฟล์ · {localImport.entries} รายการอาหาร · {localImport.weights} บันทึกน้ำหนัก</p><span>ย้ายสำเนาข้อมูลเดิมทั้งหมดเข้าบัญชีนี้ ต้นฉบับยังอยู่ในเบราว์เซอร์</span></div><button className="primary" disabled={importing} onClick={importLocalData}>{importing?'กำลังนำเข้า…':'นำเข้าข้อมูลเดิม'}</button></section>}
       {error&&<div className="alert" role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError('')}><X size={16}/></button></div>}
       {hasDay&&<div className="day-toolbar">
         <h1 className="mobile-title" data-weekday={dashboard && day!==today() || undefined}>{mobileTitle}</h1>
@@ -130,9 +130,13 @@ export default function Workspace(props:Props) {
       </section>}
 
       {tab==='AI usage'&&<AiUsage db={props.training.db} onBack={()=>setTab('Settings')}/>}
-      {tab==='Settings'&&<><button type="button" className="panel usage-link" onClick={()=>setTab('AI usage')}><span><b>ค่าใช้จ่าย AI รายเดือน</b><small>ดูยอดแผนฝึกและการวิเคราะห์อาหารของทั้งสองโปรไฟล์</small></span><ArrowRight size={20}/></button><section className="panel gpt-settings-link"><div><span className="eyebrow">ONE CHAT, TWO HAPPY PLATES</span><h2 className="card-title">Daily Fuel Plugin</h2><p>เชื่อม Plugin เพื่อเตรียมและบันทึกมื้อให้นิวกับเบ้น</p></div><a className="secondary" href="/gpt">ตั้งค่าการเชื่อมต่อ <ArrowRight size={16}/></a></section><NutritionSettings key={who} profile={p} onSave={saveProfile}/></>}
+      {settings&&<SettingsPage
+        profile={p} onSave={saveProfile} openUsage={()=>setTab('AI usage')}
+        localImport={localImport} importing={importing} importLocalData={importLocalData}
+        cloud={cloud} online={online} signOut={signOut}
+      />}
 
-      <footer><Brand/><span>A little care goes a long way.</span><div><span className="sync-dot" style={cloud&&!online?{background:'var(--muted)'}:undefined}/><span>{cloud?(online?'Connected':'Offline'):'Saved on this device'}</span>{cloud&&<button className="textbutton" onClick={signOut}><LogOut size={13}/> Sign out</button>}</div></footer>
+      {!settings&&<footer><Brand/><span>A little care goes a long way.</span><div><span className="sync-dot" style={cloud&&!online?{background:'var(--muted)'}:undefined}/><span>{cloud?(online?'Connected':'Offline'):'Saved on this device'}</span>{cloud&&<button className="textbutton" onClick={signOut}><LogOut size={13}/> Sign out</button>}</div></footer>}
     </main>
 
   </div>;

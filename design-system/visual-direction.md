@@ -6,20 +6,20 @@ The **Butter & Cobalt** palette pairs a soft yellow header with a cream canvas. 
 
 | Role | Color | Use |
 | --- | --- | --- |
-| Canvas | #FFFAED | Cream page background and PWA launch surface |
-| Paper | #FFFEFB | Warm white cards, journals, forms and dialogs |
-| Ink | #23324E | Headings, body text and key nutrition values |
-| Muted ink | #586278 | Supporting text on cream and yellow backgrounds |
-| Cobalt | #385BAC | Primary buttons, links, icons and energy visualization |
+| Canvas | #F4F6FA | Main surface below the header |
+| Paper | #FFFFFF | White cards, journals, forms and dialogs |
+| Ink | #1B2A45 | Headings, body text and key nutrition values |
+| Muted ink | #5A677E | Supporting text on cream and yellow backgrounds |
+| Cobalt | #325BB9 | Primary buttons, links, icons and energy visualization |
 | Deep cobalt | #29488F | Primary button hover |
 | Soft blue | #EAF0FA | Selected controls and supporting icon backgrounds |
 | Butter accent | #FFE593 | Rest control, brand mark and illustration details |
 | Butter cream | #FFF0BC | Header, browser theme and supporting notes |
-| Line | #E8E2D3 | Warm dividers and card borders |
+| Line | #E7EAF1 | Dividers and card borders |
 
 Overview uses these base theme tokens for its calendar, legend and summary cards. Error, warning, and over-target states retain their semantic warm colors. The generic offline page and PWA theme colors use this palette too.
 
-The header blends through #FFF5D7 into the cream canvas. In Training, use that same pale yellow for planned work and soft blue for completed sets. Use warm white for selected navigation on the yellow header. Macro bars use cobalt, gold (#B27F1F) and slate blue (#7086B6) on a neutral #F3F1EB track.
+The light header and the PWA launch color share #FFF0BC. The dark header uses #263551. The document canvas and header have a solid matching color through the top safe area. The page fades into its background below the header. In Training, use that same pale yellow for planned work and soft blue for completed sets. Use warm white for selected navigation on the yellow header. Macro bars use cobalt, gold (#B97B11) and slate blue (#7386B4) on a neutral #EDF0F6 track.
 
 ## Illustrations
 
@@ -51,13 +51,19 @@ The Dashboard shows both profiles with each person's energy ring around their av
 
 Group the shared journal by meal type. Filtering it leaves both summaries intact. Selecting a meal opens a read-only detail sheet. Show a short coverage status for each person and keep known amounts, per-nutrient counts, source counts, planning thresholds and the missing-value list in the coverage sheet. Zero is a known value. An absent value stays unknown. The weight sheet distinguishes recent measurements from profile defaults and links to the corresponding weight log.
 
-The Dashboard follows the system color scheme. Its dialogs are centered on larger screens and bottom-aligned on phones. Keep native keyboard focus and dismissal, allow dragging from the header and respect reduced motion and transparency.
+The Dashboard follows the shared appearance setting. Its dialogs are centered on larger screens and bottom-aligned on phones. Keep native keyboard focus and dismissal, allow dragging from the header and respect reduced motion and transparency.
+
+### Settings and PWA appearance
+
+Settings shows the selected profile with daily targets, then three entry points for editing the same draft. Save once to update that profile. Dismissing the sheet discards unsaved edits. The other group contains device appearance, plugin setup, monthly AI spending and account actions. Local backup import still depends on the existing eligibility checks.
+
+Appearance defaults to the system. A manual light or dark choice is stored on the device in `dailyfuel:appearance` independently of profile and account data. The offline document reads the same preference. Check the status area, keyboard and bottom dock in portrait and landscape. Keep the home-screen status bar style at its system default. The document background and theme color follow the active palette.
 
 ## Shared rules
 
 The AI sheet prompts for a person before analysis. Show the date and selected person, keep the two results independent, and clear stale results when their inputs change. Sending an analysis requires an explicit button press. Keep the privacy message, inline loading and retry states, observations, next step and follow-up questions. The analysis card uses `app/nutrition-analysis.css` with two-column metrics inside the Dashboard sheet.
 
-- Manrope and Noto Sans Thai; bold, rounded headings with quieter labels.
+- Thai uses the prototype’s Sukhumvit Set Text, Medium and Bold at their respective weights with a bundled Noto Sans Thai variable fallback. Latin and numbers use system fonts with tabular figures.
 - Hierarchy: daily energy, macros, meal journal. BMR and TDEE are supporting information.
 - Original editable SVG illustrations.
 - No fabricated nutrition, meals or progress.

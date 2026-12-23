@@ -63,8 +63,7 @@ export function AppNavigation({ tab, navigate }: { tab: string; navigate: (name:
           onClick={() => navigate(name)}
         >
           <Icon size={19} />
-          <span className="nav-full">{name}</span>
-          <span className="nav-compact">{short}</span>
+          <span>{short}</span>
         </button>
       ))}
     </nav>

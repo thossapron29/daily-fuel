@@ -19,7 +19,7 @@
   font-weight: 500;
 }
 .training [role='alert'] {
-  color: #9d321c;
+  color: var(--danger);
   font-weight: 700;
 }
 .training .panel {
@@ -136,7 +136,7 @@
   margin-bottom: 20px;
 }
 .train-tabs [aria-pressed='true'] {
-  background: var(--primary);
+  background: var(--action);
   color: white;
 }
 @media (max-width: 820px) {
@@ -222,7 +222,7 @@
 }
 
 .train-live .train-clock {
-  background: var(--primary);
+  background: var(--action);
   color: white;
   border-radius: 16px;
   padding: 6px 14px;
@@ -239,7 +239,7 @@
 }
 .train-clock button,
 .train-clock span {
-  color: var(--canvas);
+  color: white;
   font-size: 14px;
   font-weight: 800;
 }
@@ -303,7 +303,7 @@
 }
 .train-sets button[aria-checked='true'] > span {
   border-color: var(--primary);
-  background: var(--primary);
+  background: var(--action);
   color: white;
 }
 .train-sets input::placeholder {
@@ -438,12 +438,12 @@
 }
 .train-clock button {
   background: var(--butter);
-  color: var(--ink);
+  color: #172744;
   border-radius: 12px;
   padding: 8px 12px;
 }
 .shell:has(.train-live) .train-tabs [aria-pressed='true'] {
-  background: var(--primary);
+  background: var(--action);
   color: white;
 }
 @media (max-width: 650px) {
@@ -517,7 +517,7 @@
   border-radius: 16px;
   display: grid;
   place-items: center;
-  background: var(--primary);
+  background: var(--action);
   color: var(--butter);
 }
 .ai-planner .train-fields {
@@ -541,7 +541,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   padding: 4px;
-  background: #edf1f8;
+  background: var(--track);
   border-radius: 16px;
 }
 .ai-intensity button {
@@ -552,7 +552,7 @@
   font-weight: 650;
 }
 .ai-intensity [aria-pressed='true'] {
-  background: white;
+  background: var(--paper);
   color: var(--blue-deep);
   box-shadow: 0 2px 6px #192f5010;
 }

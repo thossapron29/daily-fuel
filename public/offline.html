@@ -1,1 +1,38 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFF0BC"><title>Daily Fuel · ออฟไลน์</title><style>body{font:16px/1.7 system-ui,sans-serif;background:#FFFAED;color:#23324E;margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box}main{background:#FFFEFB;border:1px solid #E8E2D3;border-radius:24px;padding:32px;max-width:420px}small{letter-spacing:.12em;font-weight:700;color:#385BAC}h1{font-size:26px;line-height:1.35}p{color:#586278}a{display:inline-block;padding:12px 22px;border-radius:28px;background:#385BAC;color:#FFFEFB;font-weight:700;text-decoration:none}</style></head><body><main><small>DAILY FUEL</small><h1>พักเชื่อมต่อสักครู่</h1><p>ตอนนี้ยังเชื่อมต่ออินเทอร์เน็ตไม่ได้ ข้อมูลอาหารและการบันทึกต้องใช้อินเทอร์เน็ต ลองเชื่อมต่ออีกครั้งแล้วกลับมานะ</p><a href="/">ลองอีกครั้ง</a></main></body></html>
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#FFF0BC">
+  <title>Daily Fuel · ออฟไลน์</title>
+  <script>
+    let mode;
+    try { mode = localStorage.getItem('dailyfuel:appearance'); } catch {}
+    if (mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.dataset.theme = 'dark';
+      document.querySelector('meta[name="theme-color"]').content = '#263551';
+    }
+  </script>
+  <style>
+    @font-face{font-family:FuelThai;font-display:swap;src:local("Sukhumvit Set Text"),local("SukhumvitSet-Text");font-weight:100 499;unicode-range:U+0E00-0E7F}
+    @font-face{font-family:FuelThai;font-display:swap;src:local("Sukhumvit Set Medium"),local("SukhumvitSet-Medium");font-weight:500 599;unicode-range:U+0E00-0E7F}
+    @font-face{font-family:FuelThai;font-display:swap;src:local("Sukhumvit Set Bold"),local("SukhumvitSet-Bold");font-weight:600 900;unicode-range:U+0E00-0E7F}
+    :root { --header:#FFF0BC; --ground:#f4f6fa; --paper:#fff; --ink:#1b2a45; --muted:#5a677e; --blue:#325bb9; background:var(--header); }
+    :root[data-theme=dark] { color-scheme:dark; --header:#263551; --ground:#101624; --paper:#1d2636; --ink:#f4f6fc; --muted:#b2bfd7; --blue:#abc7ff; }
+    body { font:100%/1.55 FuelThai,-apple-system,BlinkMacSystemFont,system-ui,Thonburi,sans-serif; background:linear-gradient(var(--header) calc(env(safe-area-inset-top) + 4rem),var(--ground) 24rem); color:var(--ink); margin:0; min-height:100dvh; display:grid; place-items:center; padding:calc(1.5rem + env(safe-area-inset-top)) 1.5rem calc(1.5rem + env(safe-area-inset-bottom)); box-sizing:border-box; }
+    main { background:var(--paper); border-radius:1.5rem; padding:2rem; max-width:26rem; }
+    small { letter-spacing:.12em; font-weight:700; color:var(--blue); }
+    h1 { font-size:1.65rem; line-height:1.35; }
+    p { color:var(--muted); }
+    a { display:inline-block; padding:.75rem 1.4rem; border-radius:2rem; background:#335aba; color:white; font-weight:700; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <main>
+    <small>DAILY FUEL</small>
+    <h1>พักเชื่อมต่อสักครู่</h1>
+    <p>ตอนนี้ยังเชื่อมต่ออินเทอร์เน็ตไม่ได้ ข้อมูลอาหารและการบันทึกต้องใช้อินเทอร์เน็ต ลองเชื่อมต่ออีกครั้งแล้วกลับมานะ</p>
+    <a href="/">ลองอีกครั้ง</a>
+  </main>
+</body>
+</html>

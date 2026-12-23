@@ -1,4 +1,4 @@
-.nav-compact,.mobile-title,.mobile-chat,.short-date {display:none}
+.mobile-title,.mobile-chat,.short-date {display:none}
 
 /* One navigation tree for the desktop header and the compact app dock. */
 @media (max-width: 1024px) {
@@ -11,14 +11,9 @@
     scroll-padding-bottom: var(--dock-clearance);
   }
   .shell {
-    --line: #e5e6e8;
-    --track: #edf0f5;
-    --paper: #fff;
-    --surface-shadow: 0 2px 5px #17294e04,0 8px 22px #17294e06;
     --card-padding: clamp(16px,4.4vw,24px);
     --section-gap: 14px;
     min-height: 100dvh;
-    background:linear-gradient(180deg,var(--butter-soft) 0%,#fff8e5 136px,#f6f7fa 365px);
   }
   .shell .topbar {
     background: transparent;
@@ -34,10 +29,10 @@
   .topbar .brand-mark { width:34px;height:34px;margin-right:8px; }
   .topbar .household-people,.topbar .top-divider { display: none; }
   .topbar .top-actions {gap:8px;min-width:0;}
-  .top-actions .settings-button {order:2;background:#ffffffa8;color:var(--ink);height:44px;width:44px;flex-shrink:0;}
+  .top-actions .settings-button {order:2;background:var(--glass);color:var(--ink);height:44px;width:44px;flex-shrink:0;}
   .top-actions .settings-button.active {background:var(--ink);color:var(--paper)}
   .mobile-chat {display:flex;align-items:center;gap:6px;min-height:44px;padding-inline:10px;color:var(--blue-deep);font-size:13px;font-weight:750;text-decoration:none;}
-  .topbar .profile-switch {min-width:0;background:#ffffff8a;border-radius:28px;gap:0;padding:2px;}
+  .topbar .profile-switch {min-width:0;background:var(--glass);border-radius:28px;gap:0;padding:2px;}
   .topbar .profile-switch button {min-width:44px;min-height:44px;justify-content:center;padding:5px;gap:6px;}
   .topbar .profile-switch button.chosen {box-shadow:0 2px 6px #55432010;padding-right:12px;}
   .topbar .profile-switch button>.avatar {width:30px;height:30px}
@@ -57,13 +52,15 @@
     padding:6px;
     gap:1px;
     border-radius:29px;
-    background:#1c2b46;
+    background:#172948ed;
+    -webkit-backdrop-filter:blur(26px) saturate(160%);
+    backdrop-filter:blur(26px) saturate(160%);
     box-shadow:0 8px 24px #13274633,0 2px 4px #13274612;
   }
   .shell:has(.app-navigation:not([data-keyboard]))::after {
     content:""; position:fixed; inset:auto 0 0; z-index:90; pointer-events:none;
     height:var(--dock-clearance);
-    background:linear-gradient(transparent, #f6f7faed 64%, #f6f7fa);
+    background:linear-gradient(transparent, var(--ground) 85%);
   }
   .shell .topbar .app-navigation[data-keyboard] {display:none}
   .shell .topbar .app-navigation button {
@@ -82,8 +79,6 @@
     color:#e0e6f1;
     background:transparent;
   }
-  .topbar .app-navigation .nav-compact {display:block}
-  .topbar .app-navigation .nav-full {display:none}
   .shell .topbar .app-navigation button svg {width:23px;height:23px;stroke-width:1.9}
   .shell .topbar .app-navigation button:focus-visible {outline:2px solid white;outline-offset:1px}
   .shell .topbar .app-navigation button:active {background:#344663}
@@ -126,16 +121,16 @@
   .diary-panel .entry-description>:not(b) {grid-column:1/-1;min-width:0;font-size:13px;}
   .diary-panel .entry-extra-nutrition {margin:2px 0}
   .diary-panel .entry-extra-nutrition summary {min-height:38px;line-height:1.6;padding:7px 0}
-  .diary-panel .entry-extra-nutrition dl {margin:0;display:grid;grid-template-columns:repeat(3,1fr);background:#f6f7fa;padding:12px;gap:5px;border-radius:14px;}
+  .diary-panel .entry-extra-nutrition dl {margin:0;display:grid;grid-template-columns:repeat(3,1fr);background:var(--ground);padding:12px;gap:5px;border-radius:14px;}
   .diary-panel .entry-extra-nutrition dl>div {display:block;font-size:12px}
   .diary-panel .entry-extra-nutrition dd {margin:0;overflow-wrap:anywhere;}
   .weight-panel .weight-form {margin-top:12px;}
   .overview-layout {gap:14px;margin-top:0}
   .overview-top>div:first-child,.overview-period>div>span,.overview-side .eyebrow {display:none}
-  .overview-main .overview-segment {display:grid;grid-template-columns:1fr 1fr;width:100%;background:#f2f4f8;}
+  .overview-main .overview-segment {display:grid;grid-template-columns:1fr 1fr;width:100%;background:var(--track);}
   .overview-main .overview-period {margin:10px 0 12px;gap:4px;}
   .overview-main .overview-period h3 {font-size:17px;margin:0}
-  .overview-layout .overview-calendar {background:#fffae9}
+  .overview-layout .overview-calendar {background:var(--canvas)}
   .overview-main .overview-arrows{gap:4px;}
   .overview-layout .overview-side{gap:14px}
   .overview-summary h3,.overview-selected h3{margin-top:0}
@@ -198,7 +193,7 @@
 /* On shorter phones, leave space for both summaries and the home indicator. */
 @media (max-width: 520px) and (max-height: 860px) {
   .shell .topbar {
-    padding-block: max(8px,env(safe-area-inset-top,0px)) 4px;
+    padding-block: calc(8px + env(safe-area-inset-top,0px)) 4px;
   }
   .shell .content {padding-top:4px}
 }
