@@ -219,6 +219,7 @@ async (page) => {
         },
       })
     })
+    await click('ให้ AI จัดแผน')
     await p.getByLabel('รูปแบบการฝึก').selectOption('Push')
     await p.getByLabel('เวลาที่มี (นาที)').fill('35')
     await click('วันนี้ขอเบา ๆ')

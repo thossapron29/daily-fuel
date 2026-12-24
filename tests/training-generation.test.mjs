@@ -260,7 +260,7 @@ test('route authenticates before generation, scopes reads and rejects stale data
   assert.equal(sent.store, false);
   assert.equal(sent.model, 'gpt-6.3-astra');
   assert.equal(sent.max_output_tokens, 8192);
-  assert.equal(sent.reasoning.effort, 'medium');
+  assert.equal(sent.reasoning.effort, 'high');
   assert.equal(sent.service_tier, 'default');
   assert.equal(JSON.parse(req.body).text.format.strict, true);
   assert.doesNotMatch(req.body, /private note|private reference|hidden gym|00000000|test-secret/);

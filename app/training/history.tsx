@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ImportedHistory } from './imported-history';
-import { Check, History as HistoryIcon } from 'lucide-react';
+import DashboardSheet from '../dashboard-sheet';
+import { Check, ChevronRight, History as HistoryIcon } from 'lucide-react';
 import { exercise } from '../../lib/training/catalog';
 import { clockText, type Session, type Workout } from '../../lib/training/session';
 import {
@@ -13,7 +14,7 @@ import {
   setText,
 } from '../../lib/training/history';
 import type { Scope } from '../../lib/training/storage';
-import { PlanSummary } from './planner';
+import { PlanSummary } from './plan-details';
 
 export function localTime(iso: string) {
   return new Date(iso).toLocaleString('th-TH', {
@@ -22,10 +23,10 @@ export function localTime(iso: string) {
     timeZone: 'Asia/Bangkok',
   });
 }
-function Stats({ work }: { work: Workout }) {
+function Stats({ work, compact = false }: { work: Workout; compact?: boolean }) {
   const { count, moves, volume, bodyReps } = summary(work);
   return (
-    <div className="train-stats">
+    <div className={compact ? 'train-stats compact-stats' : 'train-stats'}>
       <div>
         <b>{moves}</b>
         <small>ท่าที่ทำ</small>
@@ -34,14 +35,18 @@ function Stats({ work }: { work: Workout }) {
         <b>{count}</b>
         <small>เซ็ตที่จบ</small>
       </div>
-      <div>
-        <b>{volume.toLocaleString('th-TH')}</b>
-        <small>กก.·ครั้ง</small>
-      </div>
-      <div>
-        <b>{bodyReps}</b>
-        <small>ครั้งที่ใช้น้ำหนักตัว</small>
-      </div>
+      {(!compact || volume > 0 || !bodyReps) && (
+        <div>
+          <b>{volume.toLocaleString('th-TH')}</b>
+          <small>กก.·ครั้ง</small>
+        </div>
+      )}
+      {(!compact || (bodyReps > 0 && !volume)) && (
+        <div>
+          <b>{bodyReps}</b>
+          <small>ครั้งที่ใช้น้ำหนักตัว</small>
+        </div>
+      )}
     </div>
   );
 }
@@ -103,7 +108,7 @@ export function Completion({
   return (
     <div className="train-stack">
       <div>
-        <span className="eyebrow">WORKOUT REVIEW</span>
+        <span className="train-caption">ตรวจผลก่อนบันทึก</span>
         <h2>สรุปการฝึก · {duration(session, end)}</h2>
       </div>
       <Stats work={w} />
@@ -150,36 +155,85 @@ export function Completion({
     </div>
   );
 }
-function RecordCard({ row }: { row: HistoryRow }) {
+function RecordDetails({ row }: { row: HistoryRow }) {
   const f = row.data.feedback ?? emptyFeedback;
   return (
-    <article className="panel train-stack">
-      <div>
-        <span className="eyebrow">{localTime(row.started_at)}</span>
-        <h2>{row.plan.data.title}</h2>
-        <p>เวลาฝึก {duration(row, Date.parse(row.ended_at!))} · รวมเวลาพัก</p>
-      </div>
+    <div className="result-detail">
+      <p>
+        {localTime(row.started_at)} · {duration(row, Date.parse(row.ended_at!))} รวมเวลาพัก
+      </p>
       <Stats work={row.data} />
-      <details>
-        <summary>ผลจริงและแผนที่ยืนยัน</summary>
-        <h3>ทำจริง</h3>
-        <Actual work={row.data} />
-        {scores.map(
-          ([key, label]) =>
-            f[key] && (
-              <p key={key}>
-                {label} {f[key]}/10
-              </p>
-            ),
-        )}
-        {f.pain && <p>ตำแหน่งที่เจ็บ · {f.pain}</p>}
-        {f.notes && <p>{f.notes}</p>}
-        <h3>ตามแผน · {row.plan.data.date}</h3>
-        <PlanSummary plan={row.plan.data} />
-      </details>
-    </article>
+      <h3>ทำจริง</h3>
+      <Actual work={row.data} />
+      {scores.map(
+        ([key, label]) =>
+          f[key] && (
+            <p key={key}>
+              {label} {f[key]}/10
+            </p>
+          ),
+      )}
+      {f.pain && <p>ตำแหน่งที่เจ็บ · {f.pain}</p>}
+      {f.notes && <p>{f.notes}</p>}
+      <h3>ตามแผน · {row.plan.data.date}</h3>
+      <PlanSummary plan={row.plan.data} />
+    </div>
   );
 }
+
+function PastWorkouts({ rows }: { rows: HistoryRow[] }) {
+  const [selected, select] = useState<HistoryRow | null>(null);
+  const [recent, ...past] = rows;
+  if (!recent)
+    return (
+      <section className="panel history-empty">
+        <span className="workout-symbol">
+          <HistoryIcon size={25} />
+        </span>
+        <h2>ยังไม่มีผลฝึกในแอป</h2>
+        <p>เมื่อยืนยันจบการฝึก ผลของคุณจะอยู่ที่นี่</p>
+      </section>
+    );
+  return (
+    <>
+      <section className="panel latest-session">
+        <small>ฝึกล่าสุด · {localTime(recent.started_at)}</small>
+        <h2>{recent.plan.data.title}</h2>
+        <p>เวลาฝึก {duration(recent, Date.parse(recent.ended_at!))} รวมเวลาพัก</p>
+        <Stats work={recent.data} compact />
+        <button className="textbutton" aria-haspopup="dialog" onClick={() => select(recent)}>
+          ผลจริงและแผนที่ยืนยัน <ChevronRight size={16} />
+        </button>
+      </section>
+      {past.length > 0 && (
+        <section className="panel session-archive">
+          <h2>ครั้งก่อนหน้า</h2>
+          {past.map((row) => (
+            <button
+              className="daily-row"
+              aria-haspopup="dialog"
+              key={row.id}
+              onClick={() => select(row)}
+            >
+              <span className="row-copy">
+                <b>{row.plan.data.title}</b>
+                <small>{localTime(row.started_at)}</small>
+              </span>
+              <small>{summary(row.data).count} เซ็ต</small>
+              <ChevronRight size={17} />
+            </button>
+          ))}
+        </section>
+      )}
+      {selected && (
+        <DashboardSheet title={selected.plan.data.title} onDismiss={() => select(null)}>
+          <RecordDetails row={selected} />
+        </DashboardSheet>
+      )}
+    </>
+  );
+}
+
 export function History({
   rows,
   scope,
@@ -191,18 +245,11 @@ export function History({
 }) {
   const [busy, wait] = useState(false);
   const [error, fail] = useState('');
-  const [more, setMore] = useState(rows.length > 0 && rows.length % pageSize === 0);
+  const [exhaustedAt, setExhaustedAt] = useState<number>();
+  const more = rows.length > 0 && rows.length % pageSize === 0 && rows.length !== exhaustedAt;
   return (
-    <div className="train-stack">
-      <span className="eyebrow">
-        <HistoryIcon size={16} /> WORKOUT HISTORY
-      </span>
-      {rows.length === 0 && <small>ยังไม่มีเซสชันที่จบผ่านหน้าเล่นสด</small>}
-      <div className="train-grid">
-        {rows.map((row) => (
-          <RecordCard key={row.id} row={row} />
-        ))}
-      </div>
+    <div className="train-single train-stack history-view">
+      <PastWorkouts rows={rows} />
       {error && <p role="alert">{error}</p>}
       {more && (
         <button
@@ -213,7 +260,7 @@ export function History({
             fail('');
             try {
               const extra = await historyPage(scope, rows.length);
-              setMore(extra.length === pageSize);
+              if (extra.length < pageSize) setExhaustedAt(rows.length + extra.length);
               update([...rows, ...extra]);
             } catch (e) {
               fail((e as Error).message);
@@ -225,7 +272,7 @@ export function History({
           ดูประวัติเพิ่ม
         </button>
       )}
-      <ImportedHistory key={scope.person} scope={scope} />
+      <ImportedHistory key={scope.person} scope={scope} compact={rows.length > 0} />
     </div>
   );
 }

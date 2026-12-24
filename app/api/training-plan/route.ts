@@ -29,7 +29,7 @@ async function generate(
   const body = JSON.stringify({
     model,
     service_tier: 'default',
-    reasoning: { effort: 'medium' },
+    reasoning: { effort: 'high' },
     store: false,
     max_output_tokens: maxTokens,
     instructions,

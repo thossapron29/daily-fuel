@@ -27,6 +27,19 @@ export function planItem(id: string, profile: Limits): PlanItem {
     note: '',
   };
 }
+export function estimateMinutes(items: Plan['items']) {
+  // Approximate 1 min setup per movement, 4 seconds per rep, plus rests between sets.
+  const seconds = items.reduce(
+    (sum, i) =>
+      sum +
+      60 +
+      i.sets * i.reps * 4 * (exercise(i.options[0].exercise).unilateral ? 2 : 1) +
+      (i.sets - 1) * i.rest,
+    0,
+  );
+  return Math.ceil(seconds / 60);
+}
+
 export function inRange(n: number, min: number, max: number) {
   return Number.isInteger(n) && n >= min && n <= max;
 }

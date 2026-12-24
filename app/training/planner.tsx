@@ -1,15 +1,10 @@
 import { useState } from 'react';
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  Sparkles,
-  Trash2,
-  CalendarDays,
-  Play,
-  PencilLine,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Sparkles, Trash2, Play } from 'lucide-react';
 import AiPlanner from './ai-planner';
+import { PlanSummary } from './plan-details';
+import PlanHome from './plan-home';
+import type { HistoryRow } from '../../lib/training/history';
+import { clockDay } from '../../lib/training/archive';
 import type { PlanResult } from '../../lib/training/generation';
 import { splits, exercise, conventions, type Split, type Limits } from '../../lib/training/catalog';
 import {
@@ -27,30 +22,7 @@ import {
 } from '../../lib/training/plans';
 import type { FitnessVersion } from '../../lib/training/profile';
 import type { Scope } from '../../lib/training/storage';
-const dateInBangkok = () =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(new Date());
-export function kgLabel(o: Option) {
-  const unit = conventions[exercise(o.exercise).convention];
-  const load =
-    exercise(o.exercise).gear === 'body'
-      ? unit
-      : o.kg === null
-        ? 'ระบุน้ำหนักเมื่อฝึก (' + unit + ')'
-        : o.kg + ' ' + unit;
-  return [o.station, load].filter(Boolean).join(' · ');
-}
-export function targets(i: PlanItem) {
-  return (
-    i.sets +
-    ' เซ็ต × ' +
-    i.reps +
-    ' ครั้ง' +
-    (i.rpe ? ' · RPE ' + i.rpe : '') +
-    ' · พัก ' +
-    i.rest +
-    ' วิ'
-  );
-}
+const dateInBangkok = () => clockDay(Date.now());
 export function PickExercise({
   profile,
   onPick,
@@ -191,63 +163,23 @@ function ItemEditor({
     </div>
   );
 }
-export function PlanSummary({ plan, evidence }: { plan: Plan; evidence?: PlanResult['evidence'] }) {
-  return (
-    <ol className="train-list">
-      {plan.items.map((item, i) => (
-        <li key={i}>
-          <strong>{exercise(item.options[0].exercise).name}</strong>
-          <p>{targets(item)}</p>
-          <small>{kgLabel(item.options[0])}</small>
-          {evidence && <ExerciseEvidence id={item.options[0].exercise} evidence={evidence} />}
-          {item.note && <p>{item.note}</p>}
-          {item.options.length > 1 && (
-            <details className="plan-alternatives">
-              <summary>ท่าสำรอง {item.options.length - 1} ท่า</summary>
-              {item.options.slice(1).map((o) => (
-                <small key={o.exercise}>
-                  {exercise(o.exercise).name} · {kgLabel(o)}
-                </small>
-              ))}
-            </details>
-          )}
-        </li>
-      ))}
-    </ol>
-  );
-}
-function ExerciseEvidence({
-  id,
-  evidence,
-}: {
-  id: string;
-  evidence: NonNullable<PlanResult['evidence']>;
-}) {
-  const ref = evidence.byExercise[id];
-  if (!ref)
-    return <small className="plan-source">เลือกจากอุปกรณ์และรูปแบบการฝึก ยังไม่มีประวัติตรงท่า</small>;
-  const date = new Date(ref.on + 'T12:00:00').toLocaleDateString('th-TH', { dateStyle: 'medium' });
-  return (
-    <small className="plan-source">
-      {ref.source === 'pt'
-        ? 'สมุด PT หน้า ' + ref.page
-        : ref.source === 'strength'
-          ? 'ประวัตินำเข้า'
-          : 'ในแอป'}{' '}
-      · {date} · {ref.sets} เซ็ต · {ref.reps.join('/')} ครั้ง
-      {ref.perSideMinimum && ' (ข้างที่ทำน้อยกว่าในแต่ละเซ็ต)'}
-    </small>
-  );
-}
 export function Planner({
   scope,
+  day,
   name,
   canStart,
   fitness,
   plans,
   onChange,
   onStart,
+  history,
+  onHistory,
+  onResume,
 }: {
+  day: string;
+  history: HistoryRow[];
+  onHistory: () => void;
+  onResume: () => void;
   onStart: (row: SavedPlan) => Promise<void>;
   scope: Scope;
   name: string;
@@ -256,6 +188,7 @@ export function Planner({
   plans: SavedPlan[];
   onChange: (rows: SavedPlan[]) => void;
 }) {
+  const [creating, setCreating] = useState(false);
   const [plan, set] = useState<Plan | null>(null);
   const [suggestion, suggest] = useState<PlanResult>();
   const [source, edit] = useState<SavedPlan>();
@@ -265,6 +198,7 @@ export function Planner({
   const [hasMore, setMore] = useState(plans.length >= planPageSize);
   const [notice, tell] = useState('');
   function begin(saved?: SavedPlan) {
+    setCreating(false);
     const split = fitness.data.split;
     suggest(undefined);
     edit(saved);
@@ -274,108 +208,75 @@ export function Planner({
     window.scrollTo(0, 0);
     set(saved?.data ?? { title: split, split, date: dateInBangkok(), items: [] });
   }
-  if (!plan)
+  if (!plan && creating)
     return (
-      <div className="train-grid">
+      <div className="train-single">
         <AiPlanner
           scope={scope}
           name={name}
           fitness={fitness}
           busy={busy}
           onManual={() => begin()}
+          onBack={() => setCreating(false)}
           onPlan={(result) => {
             edit(undefined);
             suggest(result);
             tell('');
             fail('');
+            setCreating(false);
             set(result.plan);
             preview(true);
             window.scrollTo(0, 0);
           }}
         />
-        <div className="panel train-stack">
-          <div>
-            <span className="eyebrow">
-              <CalendarDays size={16} /> WORKOUTS
-            </span>
-            <h2>แผนของฉัน</h2>
-          </div>
-          {notice && <p role="status">{notice}</p>}
-          {error && <p role="alert">{error}</p>}
-          {!plans.length && <p>แผนที่บันทึกไว้จะปรากฏที่นี่</p>}
-          {plans.map((row) => (
-            <article key={row.id} className="train-stack train-plan">
-              <div className="train-line">
-                <b>
-                  {row.data.title}{' '}
-                  {row.data.origin === 'ai' && (
-                    <span className="plan-ai-label">
-                      <Sparkles size={13} /> AI
-                    </span>
-                  )}
-                </b>
-                <span className="train-tag">{row.approved ? 'ยืนยันแล้ว' : 'ฉบับร่าง'}</span>
-              </div>
-              <small>
-                {new Date(row.data.date + 'T12:00:00').toLocaleDateString('th-TH', {
-                  dateStyle: 'medium',
-                })}{' '}
-                · {row.data.title !== row.data.split && row.data.split + ' · '}
-                {row.data.items.length} ท่า · {row.data.items.reduce((n, it) => n + it.sets, 0)} เซ็ต
-              </small>
-              <details>
-                <summary>รายละเอียด</summary>
-                <PlanSummary plan={row.data} />
-              </details>
-              <div className="plan-actions">
-                {row.approved && (
-                  <button
-                    className="primary"
-                    disabled={busy}
-                    onClick={async () => {
-                      lock(true);
-                      try {
-                        await onStart(row);
-                      } catch (e) {
-                        fail((e as Error).message);
-                      } finally {
-                        lock(false);
-                      }
-                    }}
-                  >
-                    <Play size={16} fill="currentColor" /> เริ่มฝึก
-                  </button>
-                )}
-                <button className={row.approved ? 'secondary' : 'primary'} onClick={() => begin(row)}>
-                  <PencilLine size={16} />
-                  {row.approved ? 'ทำสำเนาและแก้ไข' : 'แก้ไขร่าง'}
-                </button>
-              </div>
-            </article>
-          ))}
-          {hasMore && (
-            <button
-              className="secondary"
-              disabled={busy}
-              onClick={async () => {
-                lock(true);
-                fail('');
-                try {
-                  const rows = await listPlans(scope, plans.length);
-                  onChange([...plans, ...rows]);
-                  setMore(rows.length === planPageSize);
-                } catch (e) {
-                  fail((e as Error).message);
-                } finally {
-                  lock(false);
-                }
-              }}
-            >
-              ดูแผนก่อนหน้า
-            </button>
-          )}
-        </div>
       </div>
+    );
+  if (!plan)
+    return (
+      <PlanHome
+        day={day}
+        scope={scope}
+        plans={plans}
+        fitness={fitness.data}
+        history={history}
+        active={!canStart}
+        busy={busy}
+        error={error}
+        notice={notice}
+        hasMore={hasMore}
+        onResume={onResume}
+        onHistory={onHistory}
+        onEdit={begin}
+        onCreate={() => {
+          setCreating(true);
+          window.scrollTo(0, 0);
+        }}
+        onStart={async (row) => {
+          if (busy || !canStart) return;
+          lock(true);
+          fail('');
+          try {
+            await onStart(row);
+          } catch (e) {
+            fail((e as Error).message);
+          } finally {
+            lock(false);
+          }
+        }}
+        onMore={async () => {
+          lock(true);
+          fail('');
+          try {
+            const rows = await listPlans(scope, plans.length);
+            onChange([...plans, ...rows]);
+            setMore(rows.length === planPageSize);
+          } catch (e) {
+            fail((e as Error).message);
+          } finally {
+            lock(false);
+          }
+        }}
+      />
     );
   const current = plan;
   const patch = (values: Partial<Plan>) => {
@@ -397,7 +298,7 @@ export function Planner({
       onChange([row, ...plans.filter((x) => x.id !== row.id)]);
       fail('');
       set(null);
-      tell(approved ? 'ยืนยันแผนแล้ว กดเริ่มฝึกเพื่อบันทึกเซ็ต' : 'บันทึกร่างแล้ว');
+      tell(approved ? 'ยืนยันแผนแล้ว' : 'บันทึกร่างแล้ว');
       window.scrollTo(0, 0);
       if (start) await onStart(row);
     } catch (e) {
@@ -522,7 +423,7 @@ export function Planner({
         )}
       </div>
       <div className="panel train-stack train-side">
-        <span className="eyebrow">YOUR PLAN</span>
+        <span className="train-caption">สรุปแผน</span>
         <h2>
           {items.length} ท่า · {items.reduce((n, x) => n + x.sets, 0)} เซ็ต
         </h2>

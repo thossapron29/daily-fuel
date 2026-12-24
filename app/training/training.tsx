@@ -1,79 +1,39 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { BookOpen, SlidersHorizontal } from 'lucide-react';
-import { TrainingIcon } from '../section-icons';
+import { SlidersHorizontal } from 'lucide-react';
 import type { Profile } from '../../lib/nutrition';
-import { exercises, conventions, equipment, allowed, alternatives } from '../../lib/training/catalog';
-import type { FitnessVersion, Fitness } from '../../lib/training/profile';
+import type { FitnessVersion } from '../../lib/training/profile';
+import { clockDay } from '../../lib/training/archive';
+import Library from './library';
 import { latestProfile, saveFitness, type Scope } from '../../lib/training/storage';
 import { Planner } from './planner';
 import { listPlans, type SavedPlan } from '../../lib/training/plans';
 import Live from './live';
-import { Movement } from './movement';
 import { History } from './history';
 import { historyPage, type HistoryRow } from '../../lib/training/history';
-import { History as HistoryIcon } from 'lucide-react';
 import { beginSession, resumeSession, type Resume } from '../../lib/training/session-store';
 import FitnessForm from './fitness-form';
 
-function Library({ profile }: { profile: Fitness }) {
-  const [search, set] = useState('');
-  const items = exercises.filter((x) =>
-    [x.name, x.alias, x.pattern, x.primary, x.secondary, equipment[x.gear]]
-      .join(' ')
-      .toLowerCase()
-      .includes(search.trim().toLowerCase()),
-  );
-  return (
-    <div className="panel train-stack">
-      <div>
-        <span className="eyebrow">EXERCISES</span>
-        <h2>คลังท่า · {items.length}</h2>
-      </div>
-      <input
-        type="search"
-        aria-label="ค้นหาท่า"
-        placeholder="ค้นหาชื่อท่า กล้ามเนื้อ หรืออุปกรณ์"
-        value={search}
-        onChange={(e) => set(e.target.value)}
-      />
-      <div className="train-library">
-        {items.map((x) => (
-          <details key={x.id}>
-            <summary>
-              {x.name}
-              <small>
-                {x.primary} · {conventions[x.convention]}
-                {x.unilateral ? ' · ทีละข้าง' : ''}
-                {!allowed(x, profile) ? ' · งดหรือไม่มีอุปกรณ์' : ''}
-              </small>
-            </summary>
-            <p>
-              {x.alias} · {x.pattern} · กล้ามเนื้อรอง {x.secondary}
-            </p>
-            <div className="train-demo">
-              <Movement item={x} />
-              <p>{x.instruction}</p>
-            </div>
-            <p>
-              ท่าทดแทนที่ใช้ได้ ·{' '}
-              {alternatives(x, profile)
-                .map((y) => y.name)
-                .join(' / ') || 'ยังไม่มี'}
-            </p>
-          </details>
-        ))}
-      </div>
-    </div>
-  );
+const tabs = [
+  { key: 'plans', name: 'แผนฝึก' },
+  { key: 'history', name: 'ประวัติ' },
+  { key: 'library', name: 'คลังท่า' },
+];
+
+function useTrainingDay() {
+  const [day, setDay] = useState(() => clockDay(Date.now()));
+  useEffect(() => {
+    const update = () => setDay(clockDay(Date.now()));
+    const timer = setInterval(update, 60000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+  return day;
 }
 
-const tabs = [
-  { key: 'plans', name: 'แผนฝึก', icon: TrainingIcon },
-  { key: 'history', name: 'ประวัติ', icon: HistoryIcon },
-  { key: 'fitness', name: 'โปรไฟล์ฝึก', icon: SlidersHorizontal },
-  { key: 'library', name: 'คลังท่า', icon: BookOpen },
-];
 export default function Training({
   scope,
   person,
@@ -83,6 +43,7 @@ export default function Training({
   person: Profile;
   onSaved: () => void;
 }) {
+  const day = useTrainingDay();
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [work, setWork] = useState<Resume | null>(null);
   const [plans, setPlans] = useState<SavedPlan[]>([]);
@@ -120,18 +81,34 @@ export default function Training({
       </div>
     );
   if (fitness === undefined) return <p role="status">กำลังโหลดการฝึก…</p>;
+  const navigate = (key: string) => {
+    show(key);
+    window.scrollTo(0, 0);
+  };
   return (
-    <div className="training">
+    <div className="training" data-view={view}>
+      <div className={view === 'live' ? 'sr-only' : 'training-header'}>
+        <h1>{view === 'live' ? 'กำลังฝึก' : 'การฝึก'}</h1>
+        {fitness && view !== 'live' && (
+          <button
+            className="fitness-shortcut"
+            aria-pressed={view === 'fitness'}
+            onClick={() => navigate('fitness')}
+          >
+            <SlidersHorizontal size={17} />
+            โปรไฟล์ฝึก
+          </button>
+        )}
+      </div>
       {fitness && (
-        <div className="train-choices train-tabs">
+        <div className="train-tabs" role="group" aria-label="ส่วนการฝึก">
           {work && (
-            <button aria-pressed={view === 'live'} onClick={() => show('live')}>
+            <button aria-pressed={view === 'live'} onClick={() => navigate('live')}>
               {view === 'live' ? 'กำลังฝึก' : 'ฝึกต่อ'}
             </button>
           )}
-          {tabs.map(({ key, name, icon: Icon }) => (
-            <button key={key} aria-pressed={view === key} onClick={() => show(key)}>
-              <Icon size={17} />
+          {tabs.map(({ key, name }) => (
+            <button key={key} aria-pressed={view === key} onClick={() => navigate(key)}>
               {name}
             </button>
           ))}
@@ -152,6 +129,10 @@ export default function Training({
       )}
       {fitness && view === 'plans' && (
         <Planner
+          day={day}
+          history={history}
+          onHistory={() => navigate('history')}
+          onResume={() => navigate('live')}
           name={person.name}
           canStart={!work}
           scope={scope}

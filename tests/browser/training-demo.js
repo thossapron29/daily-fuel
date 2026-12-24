@@ -65,6 +65,7 @@ async (page) => {
     await see('1,000')
     await p.getByText('ผลจริงและแผนที่ยืนยัน').click()
     await see('จบครบทุกเซ็ต')
+    await click('ปิด')
     await size('History')
     await click('เบ้น')
     await see('การฝึกของเบ้น')

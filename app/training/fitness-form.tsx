@@ -45,7 +45,7 @@ export default function FitnessForm({
   }
   return (
     <form
-      className="train-grid"
+      className="train-grid fitness-editor"
       onSubmit={async (e) => {
         e.preventDefault();
         if (busy) return;
@@ -62,16 +62,11 @@ export default function FitnessForm({
     >
       <div className="panel train-stack">
         <div>
-          <span className="eyebrow">TRAINING PROFILE</span>
           <h2>การฝึกของ{person.name}</h2>
-          {!initial && (
-            <p>
-              ตั้งเป้าหมาย เลือกอุปกรณ์และข้อจำกัด แล้วบันทึกโปรไฟล์เพื่อสร้างแผนด้วย AI หรือจัดแผนเอง
-            </p>
-          )}
-          <p>
-            {person.age} ปี · {person.height} ซม. · {person.weight} กก. จาก Settings
-          </p>
+          {!initial && <p>ตั้งโปรไฟล์ครั้งแรกเพื่อเลือกท่าที่เหมาะกับอุปกรณ์และข้อจำกัดของคุณ</p>}
+          <small>
+            {person.age} ปี · {person.height} ซม. · {person.weight} กก. จากหน้าตั้งค่า
+          </small>
         </div>
         <label>
           เป้าหมายการฝึก
@@ -159,10 +154,9 @@ export default function FitnessForm({
       </div>
       <div className="panel train-stack">
         <div>
-          <span className="eyebrow">
-            <ShieldCheck size={16} /> RESTRICTIONS
-          </span>
-          <h2>ข้อจำกัดการฝึก</h2>
+          <h2 className="limit-title">
+            <ShieldCheck size={21} /> ข้อจำกัดการฝึก
+          </h2>
           <p>เลือกท่าหรือการเคลื่อนไหวที่จะงด ระบบจะกันออกจากแผนและท่าทดแทนจนกว่าคุณจะเปลี่ยนเอง</p>
         </div>
         <label>
@@ -174,9 +168,9 @@ export default function FitnessForm({
             onChange={(e) => patch({ health: e.target.value })}
           />
         </label>
-        <fieldset>
-          <legend>งดการเคลื่อนไหว</legend>
-          <div className="train-choices">
+        <details>
+          <summary>งดการเคลื่อนไหว ({p.patterns.length})</summary>
+          <div className="train-choices" role="group" aria-label="งดการเคลื่อนไหว">
             {Array.from(new Set(exercises.map((x) => x.pattern))).map((m) => (
               <button
                 type="button"
@@ -188,7 +182,8 @@ export default function FitnessForm({
               </button>
             ))}
           </div>
-        </fieldset>
+        </details>
+        {p.patterns.length > 0 && <small>งดอยู่ · {p.patterns.join(' · ')}</small>}
         {!!p.historyBlocks?.length && (
           <div className="train-hint">
             <b>ท่าที่งดตามประวัติ</b>

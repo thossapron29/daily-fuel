@@ -67,6 +67,12 @@ Settings shows the selected profile with daily targets, then three entry points 
 
 Appearance defaults to the system. A manual light or dark choice is stored on the device in `dailyfuel:appearance` independently of profile and account data. The offline document reads the same preference. Check the status area, keyboard and bottom dock in portrait and landscape. Keep the home-screen status bar style at its system default. The document background and theme color follow the active palette.
 
+### Training
+
+Start with the active session or today's dated plan (Asia/Bangkok). The plan card shows the first three movements, set count, approximate duration and a single primary action. Drafts require review before use. Keep AI setup and manual editing one level below an existing plan.
+
+During a workout emphasize the current exercise, the next unchecked set, and the remaining rest time. The bar reads from the same deadline as the numeric timer. Reduced motion keeps the numeric countdown. Protect access to pain reports, exercise changes, manual additions, skips, review and offline recovery. Present archived results, the plan detail, the exercise queue and technique details in the shared drag-to-dismiss sheet. In the library, distinguish restricted moves and filter alternatives through the current profile.
+
 ## Shared rules
 
 The AI sheet prompts for a person before analysis. Show the date and selected person, keep the two results independent, and clear stale results when their inputs change. Sending an analysis requires an explicit button press. Keep the privacy message, inline loading and retry states, observations, next step and follow-up questions. The analysis card uses `app/nutrition-analysis.css` with two-column metrics inside the Dashboard sheet.

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock3, Sparkles, LoaderCircle, PencilLine } from 'lucide-react';
+import { Clock3, Sparkles, LoaderCircle, PencilLine, ChevronLeft } from 'lucide-react';
 import { exercises, splits, type Split } from '../../lib/training/catalog';
 import type { FitnessVersion } from '../../lib/training/profile';
 import type { PlanRequest, PlanResult } from '../../lib/training/generation';
@@ -11,10 +11,11 @@ type Props = {
   fitness: FitnessVersion;
   name: string;
   busy: boolean;
+  onBack: () => void;
   onManual: () => void;
   onPlan: (result: PlanResult) => void;
 };
-export default function AiPlanner({ scope, fitness, name, busy, onManual, onPlan }: Props) {
+export default function AiPlanner({ scope, fitness, name, busy, onBack, onManual, onPlan }: Props) {
   const [split, chooseSplit] = useState<Split>(fitness.data.split);
   const [time, setTime] = useState(String(Math.max(10, Math.min(180, fitness.data.minutes))));
   const [readiness, chooseReadiness] = useState<PlanRequest['readiness']>('normal');
@@ -95,6 +96,17 @@ export default function AiPlanner({ scope, fitness, name, busy, onManual, onPlan
         void generate();
       }}
     >
+      <button
+        type="button"
+        className="textbutton back-to-plans"
+        onClick={() => {
+          cancel();
+          onBack();
+        }}
+      >
+        <ChevronLeft size={16} />
+        กลับไปหน้าแผน
+      </button>
       <div className="ai-plan-heading">
         <span className="ai-plan-mark">
           <Sparkles size={24} />
@@ -148,11 +160,13 @@ export default function AiPlanner({ scope, fitness, name, busy, onManual, onPlan
         </div>
       </fieldset>
       <div className="ai-context">
-        <strong>ข้อมูลที่ใช้จัดแผน</strong>
-        <p>ประวัติในแอปและสมุด PT ที่นำเข้า · ผลจริงช่วง 28 วัน · คาร์ดิโอ · ข้อจำกัดของ{name}</p>
-        {profile.combined && ['Push', 'Pull'].includes(split) && (
-          <small>รูปแบบของคุณรวมท่าขาในวัน {split}</small>
-        )}
+        <details>
+          <summary>ข้อมูลที่ใช้จัดแผน</summary>
+          <p>ประวัติในแอปและสมุด PT ที่นำเข้า · ผลจริงช่วง 28 วัน · คาร์ดิโอ · ข้อจำกัดของ{name}</p>
+          {profile.combined && ['Push', 'Pull'].includes(split) && (
+            <small>รูปแบบของคุณรวมท่าขาในวัน {split}</small>
+          )}
+        </details>
         {!!profile.historyBlocks?.length && (
           <small>
             งดตามประวัติ ·{' '}
@@ -200,9 +214,8 @@ export default function AiPlanner({ scope, fitness, name, busy, onManual, onPlan
       {error && <p role="alert">{error}</p>}
       {scope.db ? (
         <small>
-          เมื่อกดสร้างแผน จะส่งเป้าหมาย ประสบการณ์ ความพร้อม ท่าที่ใช้ได้ และสรุปการฝึกให้ OpenAI
-          {includeBody ? ' รวมถึงสรุปการเปลี่ยนแปลง InBody หากเทียบได้' : ''} ไม่ส่งเอกสาร ความดัน
-          หรือบันทึกอาการเจ็บ
+          กดสร้างเพื่อส่งเป้าหมาย ประสบการณ์ ความพร้อม ท่าที่ใช้ได้ และสรุปการฝึกให้ OpenAI
+          {includeBody ? ' รวมถึงแนวโน้ม InBody' : ''} โดยไม่ส่งเอกสาร ความดัน หรือบันทึกอาการเจ็บ
         </small>
       ) : (
         <small>โหมดสาธิตจัดแผนเองได้ เข้าสู่ระบบเพื่อใช้ AI</small>

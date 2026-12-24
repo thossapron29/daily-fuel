@@ -70,7 +70,7 @@ export default function Workspace(props:Props) {
     </form>
   </div>;
 
-  return <div className={dailyPage?'shell daily-shell':settings?'shell settings-shell':'shell'}>
+  return <div className={dailyPage?'shell daily-shell':settings?'shell settings-shell':tab==='Training'?'shell training-shell':'shell'}>
     <header className="topbar">
       <button className="brand-button" aria-label="Daily Fuel home" onClick={()=>setTab('Dashboard')}><Brand/></button>
       <AppNavigation tab={tab} navigate={setTab}/>
@@ -83,11 +83,11 @@ export default function Workspace(props:Props) {
     </header>
 
     <main className="content">
-      {!dailyPage&&!settings&&<div className="page-heading">
+      {tab==='AI usage'&&<div className="page-heading">
         <div className="desktop-heading">
           <div className="eyebrow"><span/> A LITTLE BETTER, EVERY DAY</div>
-          <h1>{tab==='AI usage'?'ค่าใช้จ่าย AI รายเดือน':'Training.'}</h1>
-          <p className="sub">{tab==='AI usage'?'ดูยอดการใช้ AI ของบัญชีนี้เทียบกับงบรายเดือน':`วางแผนและบันทึกการฝึกของ${p.name}`}</p>
+          <h1>ค่าใช้จ่าย AI รายเดือน</h1>
+          <p className="sub">ดูยอดการใช้ AI ของบัญชีนี้เทียบกับงบรายเดือน</p>
         </div>
         <h1 className="mobile-title">{mobileTitle}</h1>
       </div>}

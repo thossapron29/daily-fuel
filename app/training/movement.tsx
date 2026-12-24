@@ -93,6 +93,11 @@ const diagrams: Record<string, Diagram> = {
     [24, 80, 40, 82, 55, 84, 52, 80, 69, 60, 82, 85],
     [24, 80, 40, 82, 55, 84, 48, 65, 69, 54, 82, 85],
   ],
+  'negative-pullup': [
+    [46, 20, 69, 31, 57, 10, 43, 42, 48, 61, 30, 63],
+    [53, 43, 55, 27, 57, 10, 50, 65, 56, 83, 38, 85],
+    'M24 9H78',
+  ],
   'leg-curl': [
     [32, 34, 44, 49, 33, 59, 34, 58, 59, 59, 84, 59],
     [32, 34, 44, 49, 33, 59, 34, 58, 59, 59, 55, 84],
@@ -122,6 +127,34 @@ function PoseFigure({ pose, ghost }: { pose: Pose; ghost?: boolean }) {
 }
 export function Movement({ item }: { item: Exercise }) {
   const diagram = diagrams[item.id];
+  // From overhead the arm positions remain distinct for both fly variations.
+  if (item.id === 'pec-deck' || item.id === 'reverse-fly') {
+    const closing = item.id === 'pec-deck';
+    return (
+      <svg
+        className="train-movement"
+        role="img"
+        viewBox="0 0 100 96"
+        aria-label={item.name + ' · มุมบน จากสีอ่อนไปสีเข้ม'}
+      >
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+          {closing && <path stroke="var(--butter-ink)" strokeWidth="5" d="M32 74H68" />}
+          <path stroke="var(--primary)" strokeWidth="10" d="M32 57H68" />
+          <path
+            d="M32 57L18 49L8 31M68 57L82 49L92 31"
+            strokeWidth="5"
+            stroke={closing ? 'var(--blue-line)' : 'var(--primary)'}
+          />
+          <path
+            d="M32 57L34 35L46 18M68 57L66 35L54 18"
+            strokeWidth="5"
+            stroke={closing ? 'var(--primary)' : 'var(--blue-line)'}
+          />
+        </g>
+        <circle cx="50" cy="56" r="11" fill="var(--primary)" stroke="var(--blue-soft)" strokeWidth="3" />
+      </svg>
+    );
+  }
   if (!diagram) return null;
   return (
     <svg

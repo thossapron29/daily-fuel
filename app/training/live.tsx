@@ -8,6 +8,8 @@ import {
   ArrowRight,
   HeartPulse,
   SkipForward,
+  ListOrdered,
+  ChevronDown,
 } from 'lucide-react';
 import { allowed, exercise, conventions } from '../../lib/training/catalog';
 import { type Scope, scopeKey } from '../../lib/training/storage';
@@ -24,13 +26,25 @@ import {
   type SetLog,
 } from '../../lib/training/session';
 import { workoutWriter, type Resume, type SyncState } from '../../lib/training/session-store';
+import DashboardSheet from '../dashboard-sheet';
 import { Movement } from './movement';
 import { pendingStore } from '../../lib/training/outbox';
 import { finishSession, previous, type HistoryRow } from '../../lib/training/history';
 import { Completion, localTime } from './history';
-import { PickExercise, targets, kgLabel } from './planner';
+import { PickExercise } from './planner';
+import { targets, kgLabel } from './plan-details';
 
-function Clock({ started, until, stop }: { started: string; until: number | null; stop: () => void }) {
+function Clock({
+  started,
+  until,
+  restSeconds,
+  stop,
+}: {
+  started: string;
+  until: number | null;
+  restSeconds: number;
+  stop: () => void;
+}) {
   const [now, set] = useState(Date.now);
   useEffect(() => {
     const tick = () => set(Date.now());
@@ -41,14 +55,24 @@ function Clock({ started, until, stop }: { started: string; until: number | null
       document.removeEventListener('visibilitychange', tick);
     };
   }, []);
-  const left = until ? Math.ceil((until - Math.max(now, Date.now())) / 1000) : 0;
+  const remaining = until ? Math.max(0, until - Math.max(now, Date.now())) : 0;
+  const left = Math.ceil(remaining / 1000);
   return (
-    <div className="train-line train-clock">
+    <div className="train-line train-clock" data-resting={left > 0 || undefined}>
       <b>
         <Timer size={18} /> {clockText((now - Date.parse(started)) / 1000)}
       </b>
       {left > 0 ? (
-        <button onClick={stop}>พัก {clockText(left)} · ข้าม</button>
+        <>
+          <button onClick={stop}>พัก {clockText(left)} · ข้าม</button>
+          <progress
+            className="rest-progress"
+            aria-label="เวลาพักที่เหลือ"
+            aria-valuetext={clockText(left)}
+            max={Math.max(remaining, restSeconds * 1000)}
+            value={remaining}
+          />
+        </>
       ) : (
         <span>{until ? 'ครบเวลาพัก' : 'กำลังฝึก'}</span>
       )}
@@ -77,6 +101,11 @@ export default function Live({
   fitness: Fitness;
   name: string;
 }) {
+  const [queue, openQueue] = useState(false);
+  // On resume, the saved absolute deadline is authoritative. Never reset the timer when changing exercises.
+  const [restSeconds, setRestSeconds] = useState(() =>
+    Math.max(0, Math.ceil(((initial.session.data.restUntil ?? 0) - Date.now()) / 1000)),
+  );
   const [review, showReview] = useState(false);
   const [session, set] = useState(initial.session);
   const [status, notify] = useState<SyncState>(initial.pending ? 'waiting' : 'saved');
@@ -98,6 +127,7 @@ export default function Live({
   }, [session.ended_at, status, onComplete]);
   const active = b.state === 'open';
   const doneCount = b.sets.filter((row) => row.done).length;
+  const nextSet = b.sets.findIndex((row) => !row.done);
   const complete = active && doneCount === b.sets.length;
   const canReviewHere = complete && index === w.blocks.length - 1;
   const locked = status === 'conflict' || !!session.ended_at;
@@ -129,6 +159,7 @@ export default function Live({
     writer.change(next);
   }
   function go(i: number) {
+    openQueue(false);
     select(i);
     skip(false);
     fail('');
@@ -174,13 +205,15 @@ export default function Live({
     );
   }
   return (
-    <div className="train-grid train-live">
-      <div className="panel train-stack">
-        <div className="train-line">
+    <div className="train-single train-live">
+      <div className="panel train-stack live-card">
+        <div className="train-line live-sync">
           <b>
             {name} · {count} เซ็ต
           </b>
-          <small role="status">{states[status]}</small>
+          <small role="status" data-sync={status}>
+            {states[status]}
+          </small>
         </div>
         {(status === 'waiting' || status === 'failed') && (
           <button className="secondary" onClick={writer.retry}>
@@ -223,53 +256,69 @@ export default function Live({
             <Clock
               started={session.started_at}
               until={w.restUntil}
+              restSeconds={restSeconds}
               stop={() => change({ ...w, restUntil: null })}
             />
             <fieldset className="train-stack" disabled={locked}>
               <div>
                 <div className="train-line exercise-progress">
-                  <span>
-                    ท่า {index + 1} จาก {w.blocks.length}
-                  </span>
+                  <button
+                    className="textbutton queue-link"
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={() => openQueue(true)}
+                  >
+                    <ListOrdered size={17} /> ท่า {index + 1} จาก {w.blocks.length}
+                    <ChevronDown size={15} />
+                  </button>
                   {active && (
                     <span aria-live="polite">
                       {complete ? 'ครบแล้ว' : 'ทำแล้ว'} {doneCount}/{b.sets.length} เซ็ต
                     </span>
                   )}
                 </div>
-                <div className="train-demo">
+                <div className="current-movement">
                   <Movement item={x} />
                   <div>
                     <h2>{x.name}</h2>
-                    <p>{x.instruction}</p>
+                    <p>{targets(b.target)}</p>
+                    <small>
+                      {conventions[x.convention]}
+                      {b.actual.station ? ' · ' + b.actual.station : ''}
+                    </small>
                   </div>
                 </div>
               </div>
-              <div className="train-hint">
-                <b>
+              {b.target.note && b.target.note !== exercise(b.target.options[0].exercise).instruction && (
+                <div className="train-hint">{b.target.note}</div>
+              )}
+              <details className="form-guide" key={'tips' + b.id}>
+                <summary>
+                  วิธีฝึกและสถิติครั้งก่อน <ChevronDown size={16} />
+                </summary>
+                <p>{x.instruction}</p>
+                <small>RPE คือความหนักที่รู้สึก 1–10 เว้นว่างได้</small>
+                <p>
                   {b.slot === null
                     ? 'เป้าหมาย'
                     : b.actual.exercise === b.target.options[0]?.exercise
                       ? 'แผน'
-                      : 'แผนเดิม'}{' '}
-                  · {targets(b.target)}
-                </b>
-                <p>
+                      : 'แผนเดิม'}
+                  {' · '}
+                  {targets(b.target)}
+                </p>
+                <small>
                   {b.actual.kg !== null ? 'เริ่มที่ ' + b.actual.kg + ' ' : ''}
                   {conventions[x.convention]}
                   {b.actual.station ? ' · ' + b.actual.station : ''}
-                </p>
-                {b.target.note &&
-                  b.target.note !== exercise(b.target.options[0].exercise).instruction && (
-                    <p>{b.target.note}</p>
-                  )}
+                </small>
                 {last ? (
-                  <details>
-                    <summary>ครั้งก่อน · {localTime(last.date)}</summary>
+                  <>
+                    <b>ครั้งก่อน · {localTime(last.date)}</b>
                     {last.sets.map((set, i) => (
                       <p key={i}>{set}</p>
                     ))}
-                  </details>
+                  </>
                 ) : (
                   <small>
                     {!b.actual.station && ['machine', 'cable', 'plate'].includes(x.gear)
@@ -277,7 +326,7 @@ export default function Live({
                       : 'ยังไม่มีข้อมูลเทียบในประวัติที่โหลด'}
                   </small>
                 )}
-              </div>
+              </details>
               {!allowed(x, fitness) && (
                 <p role="alert">งดท่านี้ตามโปรไฟล์ล่าสุด เลือกเปลี่ยนหรือข้ามท่า</p>
               )}
@@ -292,11 +341,15 @@ export default function Live({
                   {x.gear !== 'body' && <span>กก.</span>}
                   <span>{x.unilateral ? 'ซ้าย' : 'ครั้ง'}</span>
                   {x.unilateral && <span>ขวา</span>}
-                  <span>RPE</span>
+                  <span title="ความหนักที่รู้สึก 1–10 เว้นว่างได้">RPE</span>
                   <span>เสร็จ</span>
                 </div>
                 {b.sets.map((row, i) => (
-                  <div key={row.id} className={row.done ? 'done' : ''}>
+                  <div
+                    key={row.id}
+                    className={row.done ? 'done' : ''}
+                    aria-current={active && i === nextSet ? 'step' : undefined}
+                  >
                     <b>{i + 1}</b>
                     {x.gear !== 'body' && field(row, 'kg', 'กิโลกรัม')}
                     {field(row, 'reps', x.unilateral ? 'ซ้าย' : 'ครั้ง')}
@@ -308,7 +361,13 @@ export default function Live({
                       aria-checked={row.done}
                       aria-label={'จบเซ็ต ' + (i + 1)}
                       disabled={!active}
-                      onClick={() => attempt(() => change(markSet(w, index, i, fitness, Date.now())))}
+                      onClick={() =>
+                        attempt(() => {
+                          const next = markSet(w, index, i, fitness, Date.now());
+                          setRestSeconds(next.restUntil ? b.target.rest : 0);
+                          change(next);
+                        })
+                      }
                     >
                       <span aria-hidden="true">{row.done && <Check size={20} strokeWidth={3} />}</span>
                     </button>
@@ -316,7 +375,6 @@ export default function Live({
                 ))}
               </div>
               {error && <p role="alert">{error}</p>}
-              {active && <small className="rpe-note">RPE คือความหนักที่รู้สึก 1–10 เว้นว่างได้</small>}
               {active && (
                 <>
                   <div className="train-line">
@@ -329,7 +387,10 @@ export default function Live({
                       เพิ่มเซ็ต
                     </button>
                     {index < w.blocks.length - 1 && (
-                      <button className="primary" onClick={() => go(index + 1)}>
+                      <button
+                        className={complete ? 'primary' : 'secondary'}
+                        onClick={() => go(index + 1)}
+                      >
                         ท่าถัดไป <ArrowRight size={16} />
                       </button>
                     )}
@@ -421,48 +482,73 @@ export default function Live({
               )}
             </fieldset>
             {!locked && !canReviewHere && (
-              <button className="primary" onClick={reviewWorkout}>
+              <button
+                className={
+                  !active && index === w.blocks.length - 1 ? 'primary' : 'textbutton finish-early'
+                }
+                onClick={reviewWorkout}
+              >
                 <Flag size={16} /> จบการฝึก
               </button>
             )}
           </>
         )}
       </div>
-      <div className="panel train-stack train-side">
-        <h2>การฝึกครั้งนี้</h2>
-        {w.blocks.map((z, i) => (
-          <button
-            className="train-step"
-            aria-current={i === index ? 'step' : undefined}
-            key={z.id}
-            disabled={review || locked}
-            onClick={() => go(i)}
-          >
-            <b>
-              {i + 1} · {exercise(z.actual.exercise).name}
-            </b>
-            <span>
-              {z.state === 'skipped'
-                ? 'ข้าม'
-                : z.state === 'swapped'
-                  ? 'เปลี่ยนแล้ว'
-                  : z.sets.filter((r) => r.done).length + '/' + z.sets.length}
-            </span>
-          </button>
-        ))}
-        {!review && !locked && (
-          <PickExercise
-            label="เพิ่มท่าระหว่างฝึก"
-            profile={fitness}
-            onPick={(id) =>
-              attempt(() => {
-                change(addMove(w, id, fitness));
-                go(w.blocks.length);
-              })
-            }
-          />
-        )}
-      </div>
+      {!review && !locked && (
+        <button
+          className="panel daily-row session-link"
+          onClick={() => openQueue(true)}
+          aria-haspopup="dialog"
+        >
+          <span className="daily-symbol">
+            <ListOrdered size={20} />
+          </span>
+          <span className="row-copy">
+            <b>ท่าทั้งหมดและเพิ่มท่า</b>
+            <small>{w.blocks.length} ท่าในการฝึกครั้งนี้</small>
+          </span>
+          <ChevronDown size={17} />
+        </button>
+      )}
+      {queue && (
+        <DashboardSheet title="การฝึกครั้งนี้" onDismiss={() => openQueue(false)}>
+          <div className="train-stack session-moves">
+            {error && <p role="alert">{error}</p>}
+            {w.blocks.map((z, i) => (
+              <button
+                className="train-step"
+                aria-current={i === index ? 'step' : undefined}
+                key={z.id}
+                disabled={review || locked}
+                onClick={() => go(i)}
+              >
+                <b>
+                  {i + 1} · {exercise(z.actual.exercise).name}
+                </b>
+                <span>
+                  {z.state === 'skipped'
+                    ? 'ข้าม'
+                    : z.state === 'swapped'
+                      ? 'เปลี่ยนแล้ว'
+                      : z.sets.filter((r) => r.done).length + '/' + z.sets.length}
+                </span>
+              </button>
+            ))}
+            {!review && !locked && (
+              <PickExercise
+                label="เพิ่มท่าระหว่างฝึก"
+                profile={fitness}
+                onPick={(id) =>
+                  attempt(() => {
+                    change(addMove(w, id, fitness));
+                    go(w.blocks.length);
+                  })
+                }
+              />
+            )}
+          </div>
+        </DashboardSheet>
+      )}
     </div>
   );
 }

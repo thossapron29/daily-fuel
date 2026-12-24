@@ -8,7 +8,7 @@ import {
   type Split,
 } from './catalog';
 import { summarizeArchive, clockDay, type ArchiveRow, type Reference } from './archive';
-import { checkPlan, inRange, type Plan, type Option } from './plans';
+import { checkPlan, estimateMinutes, inRange, type Plan, type Option } from './plans';
 import { checkFitness, type Fitness } from './profile';
 import { type Block, type Workout, checkSet } from './session';
 
@@ -256,19 +256,6 @@ export function planSchema({ candidates, context }: Prepared) {
     },
   };
 }
-export function estimateMinutes(items: Plan['items']) {
-  // Approximate 1 min setup per movement, 4 seconds per rep, plus rests between sets.
-  const seconds = items.reduce(
-    (sum, i) =>
-      sum +
-      60 +
-      i.sets * i.reps * 4 * (exercise(i.options[0].exercise).unilateral ? 2 : 1) +
-      (i.sets - 1) * i.rest,
-    0,
-  );
-  return Math.ceil(seconds / 60);
-}
-
 function referenceOption(x: Exercise, prepared: Prepared, reps: number, rpe: number): Option {
   const last = prepared.efforts.get(x.id);
   const canRepeat =

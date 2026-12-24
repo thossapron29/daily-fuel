@@ -172,7 +172,8 @@ function Details({ row }: { row: ArchiveRow }) {
   );
 }
 
-export function ImportedHistory({ scope }: { scope: Scope }) {
+export function ImportedHistory({ scope, compact }: { scope: Scope; compact: boolean }) {
+  const [expanded, setExpanded] = useState(!compact);
   const [records, setRecords] = useState<ArchiveRow[]>();
   const [kind, setKind] = useState<string>('all');
   const [query, search] = useState('');
@@ -216,72 +217,81 @@ export function ImportedHistory({ scope }: { scope: Scope }) {
   );
   return (
     <section className="panel train-stack archive">
-      <div>
-        <span className="eyebrow">
-          <Archive size={16} /> HISTORY
-        </span>
-        <h2>ประวัตินำเข้า</h2>
-        <small>
-          {visible.length} จาก {records.length} รายการ · เวลาไทย
-        </small>
-      </div>
-      <div className="train-fields">
-        <label>
-          ประเภทข้อมูล
-          <select
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value);
-              show(8);
-            }}
-          >
-            <option value="all">ทั้งหมด</option>
-            {Object.entries(kinds).map(([id, title]) => (
-              <option value={id} key={id}>
-                {title} ({records.filter((r) => r.kind === id).length})
-              </option>
+      <button
+        className="archive-heading"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <Archive size={19} />
+        <span>ประวัตินำเข้า</span>
+        <small>{records.length} รายการ</small>
+        <ChevronRight size={17} />
+      </button>
+      {expanded && (
+        <>
+          <small>
+            {visible.length} จาก {records.length} รายการ · เวลาไทย
+          </small>
+          <div className="train-fields">
+            <label>
+              ประเภทข้อมูล
+              <select
+                value={kind}
+                onChange={(e) => {
+                  setKind(e.target.value);
+                  show(8);
+                }}
+              >
+                <option value="all">ทั้งหมด</option>
+                {Object.entries(kinds).map(([id, title]) => (
+                  <option value={id} key={id}>
+                    {title} ({records.filter((r) => r.kind === id).length})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              ค้นหาประวัติ
+              <input
+                type="search"
+                placeholder="ชื่อท่า / วันที่"
+                value={query}
+                onChange={(e) => {
+                  search(e.target.value);
+                  show(8);
+                }}
+              />
+            </label>
+          </div>
+          <div>
+            {!visible.length && <p>ไม่มีรายการที่ตรงกับการค้นหา</p>}
+            {visible.slice(0, limit).map((row) => (
+              <details key={row.source_key}>
+                <summary>
+                  <div>
+                    <small>
+                      {day(row.observed_on)} {row.local_time?.slice(0, 5)} · {kinds[row.kind]}
+                      {row.source_page ? ' หน้า ' + row.source_page : ''}
+                      {row.verification === 'partial'
+                        ? ' · ข้อมูลบางส่วน'
+                        : row.verification === 'review'
+                          ? ' · รอตรวจ'
+                          : ''}
+                    </small>
+                    <b>{summary(row)}</b>
+                  </div>
+                  <ChevronRight size={18} />
+                </summary>
+                <Details row={row} />
+              </details>
             ))}
-          </select>
-        </label>
-        <label>
-          ค้นหาประวัติ
-          <input
-            type="search"
-            placeholder="ชื่อท่า / วันที่"
-            value={query}
-            onChange={(e) => {
-              search(e.target.value);
-              show(8);
-            }}
-          />
-        </label>
-      </div>
-      <div>
-        {visible.slice(0, limit).map((row) => (
-          <details key={row.source_key}>
-            <summary>
-              <div>
-                <small>
-                  {day(row.observed_on)} {row.local_time?.slice(0, 5)} · {kinds[row.kind]}
-                  {row.source_page ? ' หน้า ' + row.source_page : ''}
-                  {row.verification === 'partial'
-                    ? ' · ข้อมูลบางส่วน'
-                    : row.verification === 'review'
-                      ? ' · รอตรวจ'
-                      : ''}
-                </small>
-                <b>{summary(row)}</b>
-              </div>
-              <ChevronRight size={18} />
-            </summary>
-            <Details row={row} />
-          </details>
-        ))}
-      </div>
-      {visible.length > limit && (
-        <button className="secondary" onClick={() => show(limit + 12)}>
-          ดูเพิ่ม
-        </button>
+          </div>
+          {visible.length > limit && (
+            <button className="secondary" onClick={() => show(limit + 12)}>
+              ดูเพิ่ม
+            </button>
+          )}
+        </>
       )}
     </section>
   );
